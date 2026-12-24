@@ -1,0 +1,22 @@
+VEZERK
+Copyright (c) 2026 Georgios Patsos (George's Channel)
+
+This work is licensed under the Creative Commons
+Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0).
+
+You may:
+  - share: copy and redistribute the material in any medium or format;
+  - adapt: remix, transform and build upon the material.
+
+Under these terms:
+  - Attribution: give appropriate credit (name the author, link to the
+    license) and indicate if changes were made.
+  - NonCommercial: you may not use the material for commercial purposes.
+
+The full legal text is here:
+https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+Not covered by this license:
+  - the traditional song "Mandalena" (public domain);
+  - the third-party tools used to build the game (cc65, VICE, Python,
+    Pillow, py65), which have their own licenses.
