@@ -193,14 +193,6 @@ were made and how the 364 sends them to the speech chip.
 - Developed with the help of [Claude Code](https://claude.com/claude-code)
   (Claude Opus 5.5).
 
-## License
-
-© 2026 Georgios Patsos (George's Channel).
-
-[CC BY-NC 4.0](LICENSE): you may play, share and change it, as long as you
-name the author and do not use it commercially. The song "Mandalena"
-itself is traditional and public domain.
-
 ## Download: Commodore 364 Voice Demos
 
 The same speech chip can also **sing and play music**. This demo disk
@@ -213,3 +205,11 @@ instruments, and a keyboard to play them yourself.
 Attach it in YAPE 1.2.1 (V364 machine), or type `LOAD"VOICE DEMOS",8`
 and `RUN`. How the sounds are made is explained in
 [New words for the T6721A](docs/SPEECH.md#demo-disk-the-chip-sings).
+
+## License
+
+© 2026 Georgios Patsos (George's Channel).
+
+[CC BY-NC 4.0](LICENSE): you may play, share and change it, as long as you
+name the author and do not use it commercially. The song "Mandalena"
+itself is traditional and public domain.
