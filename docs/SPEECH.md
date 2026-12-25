@@ -11,6 +11,7 @@ else about the program is in the [technical notes](TECHNICAL.md).
 - [The frames](#the-frames)
 - [How the original words are compressed](#how-the-original-words-are-compressed)
 - [How we made new words](#how-we-made-new-words)
+- [Demo disk: the chip sings](#demo-disk-the-chip-sings)
 - [How the 364 sends a word to the chip](#how-the-364-sends-a-word-to-the-chip)
 - [If something goes wrong](#if-something-goes-wrong)
 - [What was tested](#what-was-tested)
@@ -201,6 +202,35 @@ Two details that cost us time:
   of them the end code sits in the middle of a byte, and YAPE plays up to
   0.7 seconds of garbage. The encoder then adds one more unvoiced frame,
   too quiet to hear.
+
+## Demo disk: the chip sings
+
+The disk **Commodore 364 Voice Demos** uses the same frames for music:
+**[download voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/voicedemos.d64)**. Attach
+it in YAPE 1.2.1 in V364 mode, or type `LOAD"VOICE DEMOS",8` and `RUN`.
+
+| Key | What you hear | How it is made |
+| :---: | :--- | :--- |
+| 1, 2 | "Kalin Esperan", a Greek carol, as a child and as a robot | artificial vowels and consonants |
+| 3 | "Daisy Bell" as a robot, in memory of the computer that sang it at Bell Labs in 1961 | artificial vowels and consonants |
+| 4 | "Daisy Bell" with a human voice | Piper speech, fitted to the melody |
+| 5, 6 | a scale, instruments and drums | artificial sounds |
+| 7 | play the instruments yourself | made while you press the key |
+
+- **Notes:** the pitch field of a frame sets the note. The period is a
+  whole number of samples at 8 kHz, so not every note is exactly in tune.
+  Each song is in the key that fits best.
+- **Sounds:** k1 to k10 make the vowel or the instrument, the energy field
+  makes a note ring, fade or stop. Drums and hissing consonants are
+  unvoiced frames.
+- **Human voice:** the spoken lines were analysed as described above. Then
+  the vowels were held for the length of the notes, and the pitch was
+  replaced by the melody, with slides and vibrato.
+- **Band:** the TED plays along. `T` switches it off, `+` and `-` change
+  its volume.
+
+This disk, too, was only tested in YAPE and a simulator, not on a real
+speech chip.
 
 ## How the 364 sends a word to the chip
 
