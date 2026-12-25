@@ -208,7 +208,7 @@ shows it: the Greek carol "Kalin Esperan" in a child's and a robot's
 voice, "Daisy Bell" as a robot and with a human voice, a set of
 instruments, and a keyboard to play them yourself.
 
-**[Download voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/voicedemos.d64)**
+**[Download 364voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/364voicedemos.d64)**
 
 Attach it in YAPE 1.2.1 (V364 machine), or type `LOAD"VOICE DEMOS",8`
 and `RUN`. How the sounds are made is explained in

@@ -206,7 +206,7 @@ Two details that cost us time:
 ## Demo disk: the chip sings
 
 The disk **Commodore 364 Voice Demos** uses the same frames for music:
-**[download voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/voicedemos.d64)**. Attach
+**[download 364voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/364voicedemos.d64)**. Attach
 it in YAPE 1.2.1 in V364 mode, or type `LOAD"VOICE DEMOS",8` and `RUN`.
 
 | Key | What you hear | How it is made |
