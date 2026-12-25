@@ -503,3 +503,24 @@ empties the queue.
 
 Important: the **first byte must be sent without asking**. If the driver
 waits for a data request first, the chip never starts.
+
+### Compressed words (`build.bat packed`)
+
+`build.bat packed` sets `PACKED = 1` (in `build\vz_conf.inc`) and writes
+`build\vezerk_packed.d64`. The normal build has none of this code.
+
+- `words\packed.bin` has the 30 words in 1826 bytes (raw: 8424), in the
+  order of the alphabet; `wm_map` translates the word numbers of
+  `words.txt`. "Shoot" and "Destroy" are newer versions than in `vocab.prg`.
+- A word is a chain of key frames. The frames in between are held or
+  averaged. The filter values come from three tables of sounds; all
+  numbers are Huffman codes (`unpack.s`).
+- `sp_unpack` (IRQ, once per TV frame) unpacks one 20 ms frame of speech
+  into a ring of 256 bytes, and the chip is fed from there. A word starts
+  2-3 TV frames later than in the normal build.
+- It uses zero page `$20-$2D` and 1.3 KB of RAM behind the variables
+  (`SPBSS`). 5603 bytes are free below `$8000` (normal build: 180).
+- `tools\test_unpack.py` speaks every word and compares each byte with
+  `words\unpacked.prg`. The tests use the build made last.
+- The announcer (`ANNOUNCER`) needs the normal build.
+- Tested in YAPE and in the simulator, not on a real speech chip.

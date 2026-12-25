@@ -9,6 +9,9 @@
 ;  EOS' ($FD21 bit 6) low -> the word is done.  Tested in YAPE (V364).
 ;  Data: the robot vocabulary (words/vocab.prg, header $0A, ends with EOS + $FF
 ;  $FF); behind its end the feeder sends $FF.
+;  PACKED = 1 (build.bat packed): the compressed words (words/packed.bin),
+;  unpacked by unpack.s into a ring, one frame of speech per TV frame
+;  (sp_unpack, from the IRQ).
 ;
 ;  Needs: vw_lo / vw_hi (start of each word, N + 1 entries), zero page
 ;  SP_PTR (2 bytes), sub_word (A = word) / sub_clear for the subtitles,
@@ -29,6 +32,11 @@ SP_MARK     = $FE               ; queue: subtitle start, next = column
 SP_WATCH    = 30                ; TV frames without a data request at most
 SP_NOHW     = 24                ; TV frames per word without hardware
 SP_PADMAX   = 96                ; bytes behind a word's end at most
+.if PACKED
+SP_FIRST    = 30                ; bytes ready when a word starts
+SP_LOW      = 16                ; fewer waiting: unpack two frames at once
+SP_FULL     = 200
+.endif
 SP_SLACK    = 8                 ; a word may end this many bytes before its end
 
 sp_init:
@@ -40,7 +48,14 @@ sp_init:
         sta sp_ok
         sta sp_fails
         sta sp_wait
+.if PACKED
+        sta sp_pre
+        sta sp_due
+.endif
         sta SPSTAT
+.if PACKED
+        jsr wm_init
+.endif
 ; the probe: the chip at rest, its interrupts off, reads the same status
 ; every time, without a data request (bit 7) or interrupt (bits 0, 1).
 ; Values that change: nothing there (a plain Plus/4 reads random values):
@@ -171,6 +186,68 @@ sp_start:
         lda #1
         sta sp_busy
         rts
+.if PACKED
+@hw:    php
+        sei
+        txa
+        sta sp_word
+        jsr wm_start
+        lda #0
+        sta sp_pads
+        lda #SP_WATCH
+        sta sp_watch
+        lda #1
+        sta sp_pre              ; sp_unpack starts the chip in 1-2 frames
+        sta sp_busy
+        plp
+        rts
+
+; sp_unpack: from the IRQ handler, does its work once per TV frame:
+; unpacks one frame of speech (two if few are waiting), then starts the
+; chip when the first ones are ready
+sp_unpack:
+        lda sp_due
+        beq @rts
+        lda #0
+        sta sp_due
+        lda sp_busy
+        beq @rts
+        lda sp_absent
+        bne @rts
+        lda wm_done
+        bne @st
+        jsr sp_fill
+        cmp #SP_FULL
+        bcs @st
+        jsr wm_frame
+        lda sp_pre
+        bne @st
+        jsr sp_fill
+        cmp #SP_LOW
+        bcs @rts
+        lda wm_done
+        bne @rts
+        jmp wm_frame
+@st:    lda sp_pre
+        beq @rts
+        lda wm_done
+        bne sp_go
+        jsr sp_fill
+        cmp #SP_FIRST
+        bcs sp_go
+@rts:   rts
+
+; sp_fill: A = bytes in the ring
+sp_fill:
+        lda wm_tail
+        sec
+        sbc wm_head
+        rts
+
+; sp_go: start the chip (interrupts are off)
+sp_go:  lda #0
+        sta sp_pre
+.else
 @hw:    lda vw_lo,x
         sta SP_PTR
         lda vw_hi,x
@@ -195,7 +272,9 @@ sp_start:
         inc SP_PTR
         bne :+
         inc SP_PTR+1
-:       php
+:
+.endif
+        php
         sei
         lda #SP_WATCH
         sta sp_watch
@@ -234,6 +313,23 @@ sp_feed:
         bne @one
 @f:     bit SPSTAT
         bpl @rts                ; no data request
+.if PACKED
+@one:   ldy wm_head
+        cpy wm_tail
+        beq @empty
+        lda wm_ring,y
+        sta SPDATA
+        inc wm_head
+        jmp @n
+@empty: lda wm_done
+        bne @pad
+        txa
+        pha
+        jsr wm_frame            ; (late: the ring ran empty)
+        pla
+        tax
+        jmp @one
+.else
 @one:   lda SP_PTR+1
         cmp sp_endhi
         bcc @real
@@ -247,6 +343,7 @@ sp_feed:
         bne @n
         inc SP_PTR+1
         bne @n
+.endif
 @pad:   lda #$FF
         sta SPDATA
         lda sp_pads             ; (counted up to SP_PADMAX)
@@ -263,6 +360,10 @@ sp_irq:
         beq @rts
         lda sp_absent
         bne @rts
+.if PACKED
+        lda sp_pre
+        bne @rts                ; not started yet
+.endif
         lda SPSTAT
         and #3
         beq @rts                ; not the speech chip
@@ -270,6 +371,13 @@ sp_irq:
         bpl @nodr
         jmp sp_feed             ; data request: feed (as the ROM)
 @nodr:  bvs @rts
+.if PACKED
+        lda wm_done             ; EOS' low: the word is done - after (about)
+        beq sp_fail             ; all its bytes, else it is no chip
+        jsr sp_fill
+        cmp #SP_SLACK+1
+        bcs sp_fail
+.else
         lda SP_PTR+1            ; EOS' low: the word is done - after (about)
         cmp sp_okhi             ; all its bytes, else it is no chip
         bcc sp_fail
@@ -277,6 +385,7 @@ sp_irq:
         lda SP_PTR
         cmp sp_oklo
         bcc sp_fail
+.endif
 @done:  lda #1
         sta sp_ok               ; a real chip: a word was spoken to its end
         lda #0
@@ -287,6 +396,10 @@ sp_irq:
 
 ; sp_tick: from the IRQ handler once per TV frame: watchdog
 sp_tick:
+.if PACKED
+        lda #1
+        sta sp_due              ; a new TV frame: sp_unpack
+.endif
         lda sp_busy
         beq @rts
         dec sp_watch
@@ -314,7 +427,11 @@ sp_fail:
         sta sp_absent
 @rts:   rts
 
+.if PACKED                      ; (the conditions of all packed words: $0A)
+sp_cmds:    .byte $02, $0A, $04, $05, SP_SPEED, $06, $00, $07, $0A
+.else
 sp_cmds:    .byte $02, $0A, $04, $05, SP_SPEED, $06, $00, $07, $00
+.endif
 
 .segment "BSS"
 sp_busy:    .res 1
@@ -325,10 +442,16 @@ sp_watch:   .res 1
 sp_qhead:   .res 1
 sp_qtail:   .res 1
 sp_y:       .res 1
+.if PACKED
+sp_word:    .res 1              ; the word now spoken
+sp_pre:     .res 1              ; 1: its first frames are being unpacked
+sp_due:     .res 1              ; 1: a new TV frame
+.else
 sp_endlo:   .res 1
 sp_endhi:   .res 1
 sp_oklo:    .res 1              ; the word counts as spoken from here on
 sp_okhi:    .res 1
+.endif
 sp_wait:    .res 1              ; TV frames still to wait (SP_PAUSE)
 sp_pads:    .res 1              ; bytes sent behind the word's end
 sp_queue:   .res 64

@@ -292,6 +292,9 @@ irq:
         sta border_cur          ; the border (at a different place each
         sta TED_BORDER          ; frame: the music takes varying time)
 @sp:    jsr sp_irq
+.if PACKED
+        jsr sp_unpack
+.endif
         pla
         tay
         pla
@@ -5588,6 +5591,9 @@ wrow_hi:
 
         .include "speech.s"
         .include "vz_data.inc"
+.if PACKED
+        .include "unpack.s"
+.endif
         .include "sid.s"        ; (its own segments: SIDHI at $A000)
 .segment "CODE"
 VOCAB:

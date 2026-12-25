@@ -65,6 +65,8 @@ class Sim:
         self.sp = {"busy": 0, "en": 0, "stat": 0x40, "words": 0, "nib": [], "bytes": 0,
                    "log": [], "want": 0, "ff": 0, "end": 0}
         self.chip = chip
+        self.packed = "wm_map" in self.L                # build.bat packed
+        self.bad, self.good, self.got, self.word = [], 0, [], None
         self.rnd = random.Random(364)
         mem.subscribe_to_write([0xFD30], self.w_row)
         mem.subscribe_to_write([0xFF08], self.w_kbd)
@@ -83,6 +85,11 @@ class Sim:
             raw[0x1001 + i] = b
         for i in range(0x1001 + len(d) - 2, 0x8000):     # free RAM: garbage (BSS
             raw[i] = 0xA5                                # is at $8988 now, cleared)
+        if self.packed:     # what the chip has to get: words/unpacked.prg
+            u = open(os.path.join(ROOT, "words", "unpacked.prg"), "rb").read()[2:]
+            k = ((u[0] << 8 | u[1]) - 4) // 2
+            o = [u[4 + 2 * i] << 8 | u[5 + 2 * i] for i in range(k)] + [len(u)]
+            self.words = [u[o[j] + 1:o[j + 1]] for j in raw[self.L["wm_map"]:self.L["wm_map"] + k]]
         hi_len = 0
         for hp in glob.glob(os.path.join(B, "hi_A000.bin")):    # the SID music
             h = open(hp, "rb").read()
@@ -132,6 +139,7 @@ class Sim:
             sp["nib"].append(v & 15)
             if v & 15 == 2:                         # STOP
                 sp["busy"] = 0
+                self.got = []
             if v & 15 == 1 and len(sp["nib"]) >= 10:   # START after the setup
                 sp["busy"] = 1
                 sp["words"] += 1
@@ -145,6 +153,9 @@ class Sim:
         """bytes the chip still asks for: up to the word's end code, i.e.
         all but the last 2 bytes ($FF $FF), which the real chip never
         takes (the driver's pointer SP_PTR is behind the first byte now)"""
+        if self.packed:
+            self.word = self.v("sp_word")
+            return len(self.words[self.word]) - 3
         if "vw_lo" not in self.L:
             return None
         ptr = self.raw[0x0A] | self.raw[0x0B] << 8
@@ -166,6 +177,7 @@ class Sim:
             return
         sp = self.sp
         sp["bytes"] += 1
+        self.got.append(v)
         if not sp["busy"]:
             return
         sp["ff"] = sp["ff"] + 1 if v == 0xFF else 0
@@ -191,6 +203,12 @@ class Sim:
             sp["end"] -= 1
             if not sp["end"]:                       # EOS' low (IRQ if on)
                 sp["busy"] = 0
+                if self.packed:                     # was every byte right?
+                    w = self.words[self.word]
+                    if bytes(self.got[:len(w) - 2]) == w[:-2]:
+                        self.good += 1
+                    else:
+                        self.bad.append((self.frames, self.word))
                 sp["stat"] = 0x02 if sp["en"] & 2 else 0x00
             return
         sp["want"] = SP_RATE                        # it asks for data

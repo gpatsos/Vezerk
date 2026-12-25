@@ -147,9 +147,14 @@ It generates the graphics, music and word tables (`gen_vezerk.py`),
 assembles the game (`vezerk.s` with the speech driver `speech.s` and the SID player `sid.s`), packs
 it and writes `build/vezerk.d64`.
 
+`build.bat packed` makes the same game with compressed robot words
+(`build/vezerk_packed.d64`): 1.8 KB instead of 8.4 KB of speech, unpacked
+while the robots talk (`unpack.s`). That leaves about 5.4 KB more memory
+free. "Shoot" and "Destroy" are newer versions there.
+
 | Folder | What is in it |
 | :--- | :--- |
-| `words/` | the 30 robot words, already encoded for the T6721A (`vocab.prg`) |
+| `words/` | the 30 robot words, already encoded for the T6721A (`vocab.prg`; compressed: `packed.bin`) |
 | `tools/common/` | the loading screen and the packer (shared Plus/4 tools) |
 | `tools/` | the simulator and the tests |
 | `docs/` | technical notes and screenshots |

@@ -22,6 +22,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vzsim import Sim  # noqa: E402
 
+# cycles, of at least 17700 a frame; the packed build also unpacks words
+BUDGET = 14000 if Sim().packed else 12000
+
 ok = True
 SID = 0xFD40
 SID_CLOCK = 985248
@@ -149,7 +152,7 @@ check("synth: volume up to %d, the filter sweeps (%d cutoffs), PWM (%d widths)"
       max(r["vol"]) >= 12 and len(r["cut"]) > 40 and len(r["pw"]) > 5)
 check("synth: teaser markers %d, the robot speaks (%d words)" % (r["tease"], r["words"]),
       r["tease"] >= 2 and r["words"] > 0)
-check("synth: a frame takes at most %d cycles" % r["max"], r["max"] < 12000)
+check("synth: a frame takes at most %d cycles" % r["max"], r["max"] < BUDGET)
 
 t0 = TEASE[0]
 press_m(s)                              # SID traditional
@@ -169,7 +172,7 @@ check("traditional: the tsak on voice 2 (%d noise frames)" % tsak, tsak > 10)
 check("traditional: notes start on table frequencies (%d off %s)" % (len(r["bad"]), r["bad"][:3]),
       not r["bad"])
 check("traditional: teaser markers %d" % r["tease"], r["tease"] >= 1)
-check("traditional: a frame takes at most %d cycles" % r["max"], r["max"] < 12000)
+check("traditional: a frame takes at most %d cycles" % r["max"], r["max"] < BUDGET)
 
 s.joy[0] = 0xBF                         # fire: the game
 s.run(3)
