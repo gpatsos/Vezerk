@@ -482,6 +482,9 @@ program can grow up to there), `$9034`-`$9FFF`, `$B3BF`-`$BFFF` and `$C800`-`$FC
 
 ## Speech driver (`speech.s`)
 
+How the words were made, their data format and the registers of the chip
+are described in [New words for the T6721A](SPEECH.md).
+
 The driver starts each word the way the V364 ROM does (`$80F6`):
 1. 9 command nibbles to `$FD20`: STOP, APDN, AAGN, SPLD 4, CNDT1/CNDT2
    from the word's header byte. Each nibble is latched with bit 7.

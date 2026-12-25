@@ -1,0 +1,252 @@
+# New words for the Toshiba T6721A
+
+How the robot words of VEZERK were made, how the original words are
+stored, and how the Commodore 364 sends a word to the speech chip.
+
+The overview of the game is in the [README](../README.md), everything
+else about the program is in the [technical notes](TECHNICAL.md).
+
+- [The chip](#the-chip)
+- [The vocabulary file](#the-vocabulary-file)
+- [The frames](#the-frames)
+- [How the original words are compressed](#how-the-original-words-are-compressed)
+- [How we made new words](#how-we-made-new-words)
+- [How the 364 sends a word to the chip](#how-the-364-sends-a-word-to-the-chip)
+- [If something goes wrong](#if-something-goes-wrong)
+- [What was tested](#what-was-tested)
+
+## The chip
+
+The T6721A does not play samples. It is an LPC (linear prediction)
+synthesizer, a small model of the human voice: a sound source (pulses for
+voiced sounds, noise for sounds like "s" and "f") goes through a filter
+with up to 10 stages.
+
+Every 20 ms it gets a new **frame**: how loud, which pitch, and the filter
+values k1 to k10. Making a word means turning a recording into a stream of
+such frames.
+
+The chip was used in the Commodore 364 (V364) and in the Magic Voice
+module for the C64.
+
+## The vocabulary file
+
+A vocabulary is a table of pointers followed by the words. The two header
+fields and the pointers are **big endian**.
+
+| Offset | Size | Content |
+| :--- | :--- | :--- |
+| +0 | 2 bytes | 4 + 2 x N: size of the header and the pointers |
+| +2 | 2 bytes | offset of the codebook (compressed words only, else 0) |
+| +4 | N x 2 bytes | offset of each word from the start of the table |
+| then | | the words |
+
+[`words/vocab.prg`](../words) is such a file with 30 words. It loads to
+`$6000` and also works from the BASIC of the V364:
+
+```basic
+LOAD"VOCAB",8,1
+VOC(24576)
+SAY 1024
+```
+
+Our first word is `SAY 1024`, the second `SAY 1025` and so on. (On a C64
+with Magic Voice, own words start at `SAY 256`.)
+
+### One word
+
+```
+header byte | zero byte | frames ... | end code | $FF $FF
+```
+
+The **header byte**:
+
+| Bits | Meaning |
+| :--- | :--- |
+| 0-3 | CONDITION2 of the chip; `$A` = 96 bits per frame, 20 ms, 10 filter stages, no repeat |
+| 4-5 | bits 2-3 of CONDITION1 |
+| 6-7 | `00` = raw frames, anything else = compressed |
+
+Our words use `$0A`: raw. Most original words use `$4A`: the same chip
+settings, but compressed.
+
+The **zero byte** must follow the header of a raw word. For compressed
+words the ROM driver sends it by itself. Without it only a short hiss is
+heard.
+
+## The frames
+
+The fields are packed without gaps, lowest bit first.
+
+| Frame | Fields (bits) | Size |
+| :--- | :--- | :--- |
+| Voiced | energy 7, pitch 7, k1-k3 10 each, k4-k6 8 each, k7-k10 7 each | 96 bits |
+| Unvoiced | energy 7, pitch 7 (= 0), k1-k3 10 each, k4 8 | 52 bits |
+| Silence | as voiced, with energy 1 and pitch `$7E` | 96 bits |
+| End of speech | energy 0, then a 1 bit | 8 bits |
+
+- **Energy**: linear, 0 to 127.
+- **Pitch**: the length of one period in samples at 8 kHz. 40 is 200 Hz;
+  the robots speak with a constant 90, about 89 Hz.
+- **k1-k10**: signed fractions, two's complement divided by 2^(bits - 1).
+  For vowels k1 is about -0.9.
+
+A voiced frame takes 12 bytes, so one second of speech needs about
+600 bytes.
+
+**Example:** the first word in `vocab.prg` starts with `0A 00 01 3F`.
+`0A` is the header and `00` the zero byte. `01 3F` starts a silent frame:
+read as `$3F01`, the lowest 7 bits are the energy 1 and the next 7 bits
+are the pitch `$7E`.
+
+## How the original words are compressed
+
+This was read from the unpacker in the Magic Voice ROM (251476, routine
+at `$A21E`). About 11 KB in the ROM become about 96 KB of data for the
+chip, roughly 8:1. Most of that comes from a **codebook** of ready-made
+sounds; **Huffman codes** shorten what is left.
+
+For each frame the ROM stores only what changed:
+
+1. **Command code**: flags that say which of the next items follow.
+2. **Pitch change**: a step up or down from the last pitch.
+3. **Energy change**: a step up or down in a volume table.
+4. **Sound number**: a codebook entry that replaces all filter values. If
+   the sound stays the same, nothing is stored.
+
+Each item is a Huffman code: common values have short bit patterns, rare
+values long ones.
+
+| Built-in codebook | Address | Entries | Bytes each |
+| :--- | :--- | :--- | :--- |
+| Voiced sounds (k1-k10) | `$A585` | 199 | 11 |
+| Unvoiced sounds (k1-k4) | `$AE12` | 16 | 5 |
+
+The 6502 unpacks all this and rebuilds the full frames. The T6721A only
+ever gets raw frames. A vocabulary can also bring its own codebook for
+voiced sounds: that is the second field in its header.
+
+Our words are not compressed. That costs memory, but every frame keeps
+its own filter values.
+
+## How we made new words
+
+1. **Source**: each word was spoken by the text-to-speech engine
+   [Piper](https://github.com/rhasspy/piper) with a male voice, a little
+   slower than normal. Low voices were understood much better.
+2. **Prepare**: convert to 8 kHz mono, cut the silence at both ends.
+3. **Analyse**: for every 20 ms, autocorrelation and the Levinson
+   recursion give k1 to k10.
+4. **Pitch**: the YIN method finds the period and decides whether the
+   frame is voiced or unvoiced.
+5. **Robot voice**: every voiced frame gets the same pitch.
+6. **Match the chip**: energy and filter values are fitted to what YAPE
+   really plays, and the level to that of the original words.
+7. **Pack**: header `$0A`, zero byte, frames, end code, `$FF $FF`.
+
+Two details that cost us time:
+
+- **The header.** Raw frames behind the usual `$4A` are read as command
+  codes and codebook numbers and give nonsense.
+- **The end must be on a byte boundary.** The 364 sends whole bytes, but
+  an unvoiced frame has 52 bits, which is 6.5 bytes. After an odd number
+  of them the end code sits in the middle of a byte, and YAPE plays up to
+  0.7 seconds of garbage. The encoder then adds one more unvoiced frame,
+  too quiet to hear.
+
+## How the 364 sends a word to the chip
+
+This is how [`speech.s`](../speech.s) does it. The start of a word follows
+the V364 ROM (`$80F6`).
+
+```mermaid
+flowchart TD
+    A["9 command nibbles to $FD20"] --> B["First data byte to $FD22, without waiting"]
+    B --> C["START, then $FD21 = 3 (interrupts on)"]
+    C --> D(["The chip speaks"])
+    D -->|interrupt| E{"Data request? $FD21 bit 7"}
+    E -->|yes| F["Send up to 16 bytes to $FD22"]
+    F --> D
+    E -->|no| G{"End of speech? $FD21 bit 6 low"}
+    G -->|no| D
+    G -->|yes| H["Word done, interrupts off"]
+```
+
+### The registers
+
+The chip sits behind the MOS 8706:
+
+| Address | | Meaning |
+| :--- | :--- | :--- |
+| `$FD20` | write | bits 0-3 = command nibble, bit 7 = strobe |
+| `$FD21` | read | bit 7 = data request, bit 6 = end of speech (low = done), bits 0-1 = interrupt flags |
+| `$FD21` | write | 3 = interrupts on, 0 = off |
+| `$FD22` | write | a data byte, low nibble first |
+
+Every command nibble is written twice, first without and then with the
+strobe:
+
+```asm
+sp_cmd: and #$0F
+        sta $FD20
+        ora #$80
+        sta $FD20
+        rts
+```
+
+### Starting a word
+
+1. Read the header byte. It is not sent as data.
+2. Wait until the chip is idle (`$FD21` bit 6 high), at most about 2 ms.
+3. Send these nine nibbles:
+
+   | Nibbles | Command | Meaning |
+   | :--- | :--- | :--- |
+   | `$2` | STOP | end any speech still running |
+   | `$A` | APDN | sent as the ROM does |
+   | `$4` | AAGN | sent as the ROM does |
+   | `$5` `$4` | SPLD | speed 4 |
+   | `$6` x | CNDT1 | x = header bits 4-5, moved to bits 2-3 |
+   | `$7` x | CNDT2 | x = header bits 0-3 |
+
+4. Send the first data byte (the zero byte) **without waiting for a data
+   request**. A driver that waits here never hears from the chip.
+5. Send START (`$1`).
+6. Write 3 to `$FD21`: interrupts on.
+
+### Feeding the data
+
+At each interrupt from the chip the driver reads `$FD21`:
+
+- **Bit 7 set:** the chip wants data. Send bytes for as long as the bit
+  stays set, at most 16 at a time. Behind the end of the word send `$FF`.
+- **Bit 7 clear and bit 6 low:** the word is done. Write 0 to `$FD21`;
+  the next word can start.
+
+The chip stops at the end code and does not ask for the last bytes
+`$FF $FF`. The driver therefore accepts a word as complete up to 8 bytes
+before its end.
+
+The word queue, the watchdog and the check for a missing chip are
+described in the [technical notes](TECHNICAL.md#speech-driver-speechs).
+
+## If something goes wrong
+
+| What you hear | Likely cause |
+| :--- | :--- |
+| Nonsense | raw frames behind a `$4A` header; use `$0A` |
+| A short hiss, then nothing | the zero byte behind the header is missing |
+| Garbage after the word | the end code is not on a byte boundary |
+| Nothing | the driver waits before the first byte, or the speech chip is switched off in YAPE |
+
+## What was tested
+
+- The format was checked against the Magic Voice ROM: its original driver
+  ran in a 6502 emulator, and all 235 built-in words decode cleanly to
+  their end code.
+- The new words were tested in [YAPE](http://yape.plus4.net/) 1.2.1 in
+  V364 mode. A speech recognizer understood 18 of the 30 robot words.
+- The new words have **not been played on a real T6721A yet**. What this
+  page says about the behaviour of the chip was seen in YAPE, and the
+  sound is tuned to YAPE. If you have a real V364 or a Magic Voice, we
+  would love to hear how they sound there.

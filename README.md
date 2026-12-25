@@ -174,6 +174,9 @@ The [technical notes](docs/TECHNICAL.md) describe everything in detail:
 the speech driver, the room generator, the music player, the memory map,
 the robot kinds and all the tests.
 
+[New words for the T6721A](docs/SPEECH.md) explains how the robot words
+were made and how the 364 sends them to the speech chip.
+
 ## Credits
 
 - **"Mandalena"** (Άιντε, Μανταλιώ και Μανταλένα) is a traditional Greek
