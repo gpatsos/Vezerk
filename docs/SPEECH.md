@@ -129,6 +129,52 @@ voiced sounds: that is the second field in its header.
 Our words are not compressed. That costs memory, but every frame keeps
 its own filter values.
 
+### Example: the start of "zero"
+
+Word 0 of the Magic Voice ROM is "zero". It begins with these bytes:
+
+```
+4A D1 FE D7 C1 66 10 7D B2 ...
+```
+
+`4A` is the header. The rest is one long row of bits, lowest bit of each
+byte first: `D1` is read as `10001011`, `FE` as `01111111`. Cut into
+Huffman codes, the first six frames look like this:
+
+| Frame | Bits in the ROM | Meaning | Size |
+| :--- | :--- | :--- | :--- |
+| 1 | `10001` `0110111` `11111110` `101` | new sound, pitch down, energy up: sound 70, -21, +3 | 23 bits |
+| 2 | `110000` `0110110` `0` `1100` | new sound, pitch up, energy up: sound 85, +1, +4 | 18 bits |
+| 3 | `00` | nothing changes | 2 bits |
+| 4 | `0100` `0101111` | new sound: sound 102 | 11 bits |
+| 5 | `10010` `0` | energy up: +1 | 6 bits |
+| 6 | `110111` `0` `0` | pitch down, energy down: -1, -1 | 8 bits |
+
+The first code of each frame is the command code. It says which codes
+follow, always in the order sound, pitch, energy.
+
+The 6502 starts with pitch 64 and energy step 0, applies the changes and
+looks the rest up. This is what it sends to the chip:
+
+| Frame | Pitch | Energy step | Energy | k1-k10 | Size |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | 64 - 21 = 43 | 0 + 3 = 3 | 3 | sound 70 | 96 bits |
+| 2 | 43 + 1 = 44 | 3 + 4 = 7 | 8 | sound 85 | 96 bits |
+| 3 | 44 | 7 | 8 | sound 85 | 96 bits |
+| 4 | 44 | 7 | 8 | sound 102 | 96 bits |
+| 5 | 44 | 7 + 1 = 8 | 10 | sound 102 | 96 bits |
+| 6 | 44 - 1 = 43 | 8 - 1 = 7 | 8 | sound 102 | 96 bits |
+
+So 68 bits become 576. The two ideas are easy to see here:
+
+- **Codebook:** "sound 102" takes 7 bits instead of the 82 bits of
+  k1 to k10, and frames 5 and 6 use it again for free.
+- **Huffman:** the smallest pitch step (1) is by far the most common, so
+  its code is a single bit. The rare step of 21 takes 8 bits.
+
+The whole word takes 53 bytes in the ROM. As raw frames, the way our own
+words are stored, it would take about 350.
+
 ## How we made new words
 
 1. **Source**: each word was spoken by the text-to-speech engine
