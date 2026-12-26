@@ -81,6 +81,10 @@ for name, x in (("t_mus_s", "MANDALENA - SYNTH"), ("t_mus_t", "MANDALENA - TRADI
     L += rows(name, text(x)) + ["%s_X = %d" % (name, (40 - len(x)) // 2)]
 for name, x in (("t_mv", "MAGIC VOICE: ON"), ("t_nomv", "NO MAGIC VOICE - SUBTITLES ONLY")):
     L += rows(name, text(x)) + ["%s_X = %d" % (name, (40 - len(x)) // 2)]
+# the machine gun: not in the Plus/4 version
+for name, x in (("t_bgun", "GUN"), ("t_b11", "MACHINE GUN: 100 SHOTS, HOLD FIRE"), ("t_igun", " MACHINE GUN: 100 SHOTS ")):
+    L += rows(name, text(x)) + ["%s_X = %d" % (name, (40 - len(x)) // 2)]
+L += ["CH_IGUN = 105                   ; behind CH_ITIME (player_step)"]
 L += rows("t_nohint", text(" " * 25))
 L += rows("glow_tab", [3, 3, 14, 14, 14, 14, 6, 6, 6, 6, 6, 14, 14, 14, 14, 3])
 
@@ -111,6 +115,9 @@ cs[113 * 8:117 * 8] = bytes(bots[:32])
 cs[117 * 8:118 * 8] = bytes(sp[:8])
 for c in list(range(80, 86)) + [87, 108, 109, 110, 111]:
     cs[c * 8:c * 8 + 8] = bytes(8)
+assert not any(cs[105 * 8:106 * 8]) and "CH_ITIME = 104" in consts
+cs[105 * 8:106 * 8] = bytes((0b00000000, 0b00100000, 0b11111111, 0b11111110,       # the machine gun
+                             0b11011000, 0b10001100, 0b00001100, 0b00000000))
 open(os.path.join(BUILD, "charset.bin"), "wb").write(cs)
 
 # ---------------------------------------------------------------- sprites, 14 x 14

@@ -419,6 +419,9 @@ game_start:
         sta score+2
         sta mission
         sta laser
+        sta mg
+        sta mg_h
+        sta weapon
         sta shield
         lda #1
         sta mission_bcd
@@ -603,9 +606,10 @@ brief_draw:
         PRINT t_blas, 15, 11, COL_TEXT
         PRINT t_blife, 25, 11, COL_TEXT
         PRINT t_bmap, 34, 11, COL_TEXT
-        PRINT t_bemp, 10, 13, COL_TEXT
-        PRINT t_bshld, 19, 13, COL_TEXT
-        PRINT t_btime, 30, 13, COL_TEXT
+        PRINT t_bemp, 5, 13, COL_TEXT
+        PRINT t_bshld, 15, 13, COL_TEXT
+        PRINT t_btime, 25, 13, COL_TEXT
+        PRINT t_bgun, 34, 13, COL_TEXT
         ldx #BRIEF_N - 1        ; the power-ups before their names
 @icon:  ldy brief_iy,x
         jsr cell_ptr
@@ -624,6 +628,7 @@ brief_draw:
         PRINT t_b8, t_b8_X, 17, COL_IEMP
         PRINT t_b9, t_b9_X, 18, COL_SHIELD
         PRINT t_b10, t_b10_X, 19, COL_ITIME
+        PRINT t_b11, t_b11_X, 20, COL_GUN
         PRINT t_b6, t_b6_X, 21, COL_TEXT
         PRINT t_press, t_press_X, 23, 2
 .if ANN_N > 0
@@ -631,11 +636,11 @@ brief_draw:
 .else
         rts
 .endif
-BRIEF_N     = 7
-brief_ix:   .byte 3, 13, 23, 32, 8, 17, 28      ; the icons: columns,
-brief_iy:   .byte 11, 11, 11, 11, 13, 13, 13    ; rows, what (it_char):
-brief_it:   .byte 0, 1, 2, 4, 5, 6, 7           ; bonus, laser, life, map,
-                                                ; EMP, shield, time
+BRIEF_N     = 8
+brief_ix:   .byte 3, 13, 23, 32, 3, 13, 23, 32  ; the icons: columns,
+brief_iy:   .byte 11, 11, 11, 11, 13, 13, 13, 13 ; rows, what (it_char):
+brief_it:   .byte 0, 1, 2, 4, 5, 6, 7, 8        ; bonus, laser, life, map,
+                                                ; EMP, shield, time, gun
 
 brief_frame:
         lda fire_new
@@ -1046,7 +1051,8 @@ gen_map:
 it_list:    .byte IT_BONUS, IT_BONUS, IT_BONUS, IT_BONUS, IT_BONUS, IT_BONUS
             .byte IT_BONUS, IT_BONUS, IT_LASER, IT_LASER, IT_LASER, IT_LASER
             .byte IT_LIFE, IT_LIFE, IT_EMP, IT_EMP, IT_EMP
-            .byte IT_SHIELD, IT_SHIELD, IT_TIME, IT_TIME, 0
+            .byte IT_SHIELD, IT_SHIELD, IT_TIME, IT_TIME
+            .byte IT_GUN, IT_GUN, IT_GUN, IT_GUN, 0
 
 ; room_nb: X = room, Y = direction -> C clear: X = the room that way;
 ; C set: the edge of the base (X kept).  Keeps Y
@@ -1484,9 +1490,9 @@ draw_item:
         jmp put_cell
 @rts:   rts
 it_char:    .byte CH_IBON, CH_ILAS, CH_ILIFE, CH_TERM1, CH_IMAP
-            .byte CH_IEMP, CH_ISHLD, CH_ITIME
+            .byte CH_IEMP, CH_ISHLD, CH_ITIME, CH_IGUN
 it_col:     .byte 7, COL_LASER, 10, COL_TERM, COL_IMAP
-            .byte COL_IEMP, COL_SHIELD, COL_ITIME
+            .byte COL_IEMP, COL_SHIELD, COL_ITIME, COL_GUN
 
 entry_x:    .byte 19, 19, 2, 37         ; by the side you come in: top,
 entry_y:    .byte 3, 21, 12, 12         ; bottom, left, right
@@ -2082,8 +2088,10 @@ clear_entities:
 :       sta rb_on,x
         dex
         bpl :-
-        sta pb_on
-        sta pb_on+1
+        ldx #MAXPB - 1
+:       sta pb_on,x
+        dex
+        bpl :-
         sta rb_count
         sta rb_tick
         rts
@@ -2177,13 +2185,19 @@ put_time:
         lda esc_s
         jmp put_bcd
 
-; draw_laser: the ray gun and the shots left (2 digits) at 29-31
+; draw_laser: the weapon in use and its shots left: the laser at 29-31, the
+; machine gun at 28-31, nothing for the pistol
 draw_laser:
         ldy #0
         jsr cell_ptr
-        ldy #29
-        lda laser
-        beq @none
+        jsr weapon_now
+        ldy #28
+        cmp #1
+        bcc @none
+        bne @gun
+        lda #32
+        sta (scr),y
+        iny
         lda #CH_ILAS
         sta (scr),y
         lda #COL_LASER
@@ -2193,12 +2207,25 @@ draw_laser:
         sta pcol
         lda laser
         jmp put_bcd
+@gun:   lda #CH_IGUN
+        sta (scr),y
+        lda #COL_GUN
+        sta (col),y
+        iny
+        lda mg_h
+        ora #$30
+        sta (scr),y
+        lda #COL_TEXT
+        sta (col),y
+        sta pcol
+        iny
+        lda mg
+        jmp put_bcd
 @none:  lda #32
-        sta (scr),y
+:       sta (scr),y
         iny
-        sta (scr),y
-        iny
-        sta (scr),y
+        cpy #32
+        bne :-
         rts
 
 ; draw_shield: the shield in the status row (column 33) while you have it
@@ -2427,8 +2454,12 @@ player_update:
         lda pcool
         bne @rts
         jmp player_fire
-@face:  lda fire_new            ; fire alone: shoot ahead
+@face:  jsr weapon_now          ; fire alone: shoot ahead; the machine gun as
+        cmp #2                  ; long as it is held
+        beq :+
+        lda fire_new
         beq @rts
+:
         lda #0
         sta fire_new
         lda pcool
@@ -2646,7 +2677,7 @@ player_step:
         beq @term
         cmp #CH_IBON            ; a power-up: taken
         bcc @die
-        cmp #CH_ITIME + 1
+        cmp #CH_IGUN + 1
         bcs @die
         jsr take_item
         jmp @free
@@ -2685,19 +2716,26 @@ player_step:
 @rts:   rts
 
 player_fire:
-        lda laser               ; laser shots first
-        beq :+
+        jsr weapon_now
+        cmp #1
+        bne :+
         jmp laser_fire
-:       ldx #0
+:       lsr a
+        sta pf_mg               ; 1: the machine gun
+        tay
+        ldx #0
 :       lda pb_on,x
         beq @got
         inx
-        cpx #MAXPB
+        txa
+        cmp pf_max,y
         bne :-
         rts
 @got:   stx cur
-        lda #P_COOL
+        lda pf_cool,y
         sta pcool
+        lda pf_snd,y
+        jsr sfx_play
         ldy pdir
         tya
         sta pb_d,x
@@ -2711,10 +2749,41 @@ player_fire:
         adc dir_dy,y
         sta pb_y,x
         sta cy
-        lda #0
-        jsr sfx_play
-        ldx cur
+        lda pf_mg
+        beq :+
+        sed                     ; a shot less
+        lda mg
+        sec
+        sbc #1
+        sta mg
+        lda mg_h
+        sbc #0
+        sta mg_h
+        cld
+        jsr draw_laser
+:       ldx cur
         jmp pb_enter
+pf_max:     .byte 2, MAXPB              ; the pistol, the machine gun: shots at once,
+pf_cool:    .byte P_COOL, MG_COOL       ; frames between them, sound
+pf_snd:     .byte 0, 15
+
+; weapon_now: A = 1: the laser, 2: the machine gun, 0: the pistol; the one taken
+; last first (keeps X)
+weapon_now:
+        ldy weapon
+        beq :+
+        lda mg
+        ora mg_h
+        bne @gun
+:       lda laser
+        beq :+
+        lda #1
+        rts
+:       lda mg
+        ora mg_h
+        beq @rts
+@gun:   lda #2
+@rts:   rts
 
 ; take_item: A = the power-up the player walks onto (keeps cx, cy)
 take_item:
@@ -2742,6 +2811,8 @@ take_item:
         lda #$99
 :       sta laser
         cld
+        lda #0                  ; (this one first now)
+        sta weapon
         jsr draw_laser
         PRINT t_ilas, t_ilas_X, ROW_SUB, COL_LASER
         jmp @done
@@ -2789,7 +2860,18 @@ take_item:
         jsr draw_shield
         PRINT t_ishld, t_ishld_X, ROW_SUB, COL_SHIELD
         jmp @done
-@time:  lda alert               ; the time capsule: 20 seconds more to
+@time:  cmp #CH_IGUN
+        bne @cap
+        lda mg_h                ; the machine gun: 100 shots more
+        cmp #9
+        bcs :+
+        inc mg_h
+:       lda #1
+        sta weapon
+        jsr draw_laser
+        PRINT t_igun, t_igun_X, ROW_SUB, COL_GUN
+        jmp @done
+@cap:   lda alert               ; the time capsule: 20 seconds more to
         bne :+                  ; escape; before the alarm: kept for then
         inc t_bank              ; (esc_start)
         jmp @tmsg
@@ -4178,6 +4260,10 @@ r_y:        .res MAXR
 r_t:        .res MAXR
 r_cool:     .res MAXR
 r_k:        .res MAXR           ; its kind (0..NKIND-1: rk_* in vz_data.inc)
+mg:         .res 1              ; machine gun shots (BCD, 2 digits), hundreds
+mg_h:       .res 1
+weapon:     .res 1              ; 1: the machine gun first, 0: the laser
+pf_mg:      .res 1              ; player_fire: 1 = the machine gun
 pb_on:      .res MAXPB
 pb_x:       .res MAXPB
 pb_y:       .res MAXPB

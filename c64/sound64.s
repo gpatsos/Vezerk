@@ -148,10 +148,10 @@ sr_adv: clc
 sv_reg: .byte 0, 7, 14
 
 .segment "DATA"
-;            shot   rshot  boom   dead   exit   bonus  spark  life   laser  alarm  item   tick   blast  steps
-.define FX1  fx_sh, 0,     0,     fx_d1, fx_ex, fx_b1, fx_s1, fx_k1, fx_z1, fx_a1, fx_i1, fx_ti, fx_x1, 0,     0
-.define FX2  0,     0,     fx_bo, fx_d2, 0,     0,     fx_s2, 0,     fx_z2, 0,     0,     0,     fx_x2, fx_f1, fx_f2
-.define FX3  0,     fx_rs, 0,     fx_d3, 0,     fx_b3, 0,     fx_k3, 0,     fx_a3, fx_i3, 0,     fx_x3, 0,     0
+;            shot   rshot  boom   dead   exit   bonus  spark  life   laser  alarm  item   tick   blast  steps         mgun
+.define FX1  fx_sh, 0,     0,     fx_d1, fx_ex, fx_b1, fx_s1, fx_k1, fx_z1, fx_a1, fx_i1, fx_ti, fx_x1, 0,     0,     fx_mg
+.define FX2  0,     0,     fx_bo, fx_d2, 0,     0,     fx_s2, 0,     fx_z2, 0,     0,     0,     fx_x2, fx_f1, fx_f2, 0
+.define FX3  0,     fx_rs, 0,     fx_d3, 0,     fx_b3, 0,     fx_k3, 0,     fx_a3, fx_i3, 0,     fx_x3, 0,     0,     0
 fx_l1:  .lobytes FX1
 fx_h1:  .hibytes FX1
 fx_l2:  .lobytes FX2
@@ -178,6 +178,10 @@ fx_sh:  ENV $09, $00, 4         ; your shot: a crack, then down fast
         STEP 1, NOISE, $A000, 0
         STEP 6, PULSE, $7800, -$0C00
         STEP 6, PULSE, $3000, -$0500
+        .byte 0
+fx_mg:  ENV $05, $00, 4         ; the machine gun: a short, dry knock
+        STEP 1, NOISE, $7000, 0
+        STEP 2, PULSE, $2000, -$0800
         .byte 0
 fx_rs:  ENV $09, $00, 2         ; a robot's shot: deeper, hollow
         STEP 1, NOISE, $5000, 0

@@ -36,11 +36,14 @@ spr_off:
         inc spr_ready
         rts
 
-; laser_gun: with laser shots your gun and the counter pulse red
+; laser_gun: while the laser shoots your gun and the counter pulse red
 laser_gun:
-        lda laser
+        jsr weapon_now
+        cmp #1
         beq :+
-        lda ticks
+        lda #0
+        beq :++
+:       lda ticks
         and #8
 :       cmp lg_now
         beq @rts
@@ -60,6 +63,9 @@ laser_gun:
         sta (ptr),y
         dex
         bpl @l
+        jsr weapon_now          ; (the machine gun's counter: as it is)
+        cmp #2
+        beq @rts
         lda #COL_LASER
         ldy lg_now
         beq :+

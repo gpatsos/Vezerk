@@ -1,6 +1,6 @@
 r"""test_powerups.py: VEZERK 64 in py65: the power-ups EMP, shield and time capsule.
 
-- the briefing page: the 7 power-ups in two rows, their lines;
+- the briefing page: the 8 power-ups in two rows, their lines;
 - the base: 3 EMP, 2 shields, 2 time capsules on the map;
 - EMP (walked onto): the robots grey, standing still, their eyes too, the
   robot shots gone; blinking at the end, then they walk again;
@@ -133,7 +133,7 @@ s.run(60)
 fire()
 check("the briefing (game %d)" % s.v("game"), s.v("game") == G_BRIEF)
 icons = [(3, 11, "CH_IBON"), (13, 11, "CH_ILAS"), (23, 11, "CH_ILIFE"), (32, 11, "CH_IMAP"),
-         (8, 13, "CH_IEMP"), (17, 13, "CH_ISHLD"), (28, 13, "CH_ITIME")]
+         (3, 13, "CH_IEMP"), (13, 13, "CH_ISHLD"), (23, 13, "CH_ITIME"), (32, 13, "CH_IGUN")]
 check("the power-ups in two rows, with their names",
       all(scr(x, y) == C[k] for x, y, k in icons) and "EMP" in s.text(13)
       and "SHIELD" in s.text(13) and "TIME" in s.text(13) and "LASER" in s.text(11))

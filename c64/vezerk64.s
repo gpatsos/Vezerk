@@ -27,7 +27,7 @@ ROW_BOT     = 23
 ROW_SUB     = 24                ; subtitles
 
 MAXR        = 12                ; robots
-MAXPB       = 2                 ; player shots
+MAXPB       = 8                 ; player shots (the machine gun's; else 2)
 MAXRB       = 4                 ; robot shots
 MAXEX       = 8                 ; explosions
 
@@ -48,6 +48,7 @@ G_WIN       = 7                 ; out of the base in time: the time bonus
 
 P_PERIOD    = 5                 ; TV frames per step of the player
 P_COOL      = 7                 ; TV frames between two shots
+MG_COOL     = 4                 ; the same, the machine gun
 
 MAP_W       = 10                ; the base: 10 x 10 rooms, room = y * 10 + x
 MAP_N       = MAP_W * MAP_W
@@ -63,6 +64,7 @@ IT_MAP      = 5                 ; the map power-up: the whole base on the map
 IT_EMP      = 6                 ; EMP: the robots of the room stand still
 IT_SHIELD   = 7                 ; the shield: takes one hit
 IT_TIME     = 8                 ; the time capsule: 20 seconds more to escape
+IT_GUN      = 9                 ; the machine gun: 100 shots
 EMP_TIME    = 200               ; EMP: steps of 2 frames (8 s); the last
 EMP_WARN    = 50                ; EMP_WARN steps (2 s) the robots blink
 SH_INV      = 75                ; frames safe (blinking) after the shield's hit
@@ -96,6 +98,7 @@ COL_SHIELD  = 3                 ; the shield, you with it (cyan)
 COL_FLASH   = 1                 ; you blinking after the shield's hit
 COL_RING2   = 14                ; its ring glows: cyan and light blue
 COL_ITIME   = 7                 ; the time capsule
+COL_GUN     = 14                ; the machine gun
 
 ; zero page
 ptr         = $02

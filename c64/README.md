@@ -25,6 +25,7 @@ New in this version:
 - sound effects made for the SID;
 - the title music "Mandalena" in two SID versions;
 - the laser can burn **new doors into the outer walls** of a room;
+- a **machine gun** with 100 shots (new in 1.1, as on the 364);
 - a visible shield, and a gun that pulses red while you have laser shots;
 - a fast loader for the 1541 and 1571.
 
@@ -82,6 +83,7 @@ the spark comes for you.
 | :--- | :--- |
 | Gem | 500 points |
 | Ray gun | 50 laser shots: the beam destroys every robot in its way and burns holes into walls. Shoot at an outer wall where a door would be, and it opens a new way into the next room |
+| Machine gun | 100 quick shots: hold fire. The weapon you took last shoots first |
 | Heart | an extra life |
 | Map | shows the whole base |
 | EMP | freezes all robots in the room for 8 seconds |
@@ -127,6 +129,7 @@ the game first.
 ```
 python tools\test_mission.py walk build\test 4660
 python tools\test_outer.py
+python tools\test_gun.py
 ```
 
 ## Credits

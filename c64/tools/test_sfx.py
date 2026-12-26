@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from c64sim import Sim  # noqa: E402
 
-NAMES = "shot rshot boom dead exit bonus spark life laser alarm item tick blast step1 step2".split()
+NAMES = "shot rshot boom dead exit bonus spark life laser alarm item tick blast step1 step2 mgun".split()
 s = Sim()
 s.run(3)
 s.raw[s.L["mus_on"]] = 0
