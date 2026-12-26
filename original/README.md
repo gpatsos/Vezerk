@@ -1,7 +1,7 @@
 # VEZERK 1.0, the original
 
 This is the first version of the Commodore 364 / Plus/4 game, as released with
-[v1.0](https://github.com/gpatsos/Vezerk/releases/tag/v1.0). It is kept here
+[v1.0](https://github.com/gpatsos/Vezerk/releases/tag/Vezerk). It is kept here
 for reference and is not developed further. The current game is in the
 [folder above](../README.md).
 
