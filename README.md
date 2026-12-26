@@ -8,6 +8,11 @@
 
 *Break into the robot base. Steal the data. Get out before it blows up.*
 
+| Version | Download | |
+| :--- | :--- | :--- |
+| **Commodore 364 / Plus/4** | [vezerk.d64](https://github.com/gpatsos/Vezerk/raw/main/build/vezerk.d64) | this page |
+| **Commodore 64 + Magic Voice** (new) | [vezerk64.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64.d64) | [the C64 page](c64/README.md) |
+
 </div>
 
 ---
@@ -24,7 +29,10 @@ finished words are in [`words/`](words).
 
 As far as we know, this may be the first time since 1984 that new words
 have been made for this speech chip (December 2026), and VEZERK the
-first game made exclusively for the Commodore 364.
+first game made for the Commodore 364.
+
+There is now also a **[version for the Commodore 64](c64/README.md)** with the
+Magic Voice module.
 
 ## Features
 
@@ -158,6 +166,7 @@ free. "Shoot" and "Destroy" are newer versions there.
 | `tools/common/` | the loading screen and the packer (shared Plus/4 tools) |
 | `tools/` | the simulator and the tests |
 | `docs/` | technical notes and screenshots |
+| `c64/` | the C64 version (its own [`build.bat`](c64/README.md#building)) |
 
 ### Tests
 
