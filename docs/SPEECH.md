@@ -128,9 +128,9 @@ ever gets raw frames. A vocabulary can also bring its own codebook for
 voiced sounds: that is the second field in its header.
 
 In the normal game our words are not compressed. That costs memory, but
-every frame keeps its own filter values. `build.bat packed` uses a
+every frame keeps its own filter values. Version 1.0's `build.bat packed` uses a
 compression of our own instead, see
-[Compressed words](TECHNICAL.md#compressed-words-buildbat-packed).
+[Compressed words](../original/docs/TECHNICAL.md#compressed-words-buildbat-packed).
 
 ### Example: the start of "zero"
 

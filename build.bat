@@ -1,23 +1,21 @@
 @echo off
-rem VEZERK (Commodore 364 / Plus/4 + Magic Voice): build\vezerk.d64
+rem VEZERK v1.1 (Commodore 364 / Plus/4 + Magic Voice): build\vezerk.d64
 rem   VEZERK     boot (boot.bas): loads VZ LOGO
 rem   VZ LOGO    loading screen (tools\common\logo.s / logo.py),
 rem              loads VZ GAME (loadname.inc)
-rem   VZ GAME    the game with the robot vocabulary, packed
+rem   VZ GAME    the game (vezerk.s, figures.s) with the robot vocabulary, packed
 rem              (tools\common\pack.py, depack.s)
 rem The robot words: words\vocab.prg.
-rem build.bat packed: the same game with compressed words (words\packed.bin,
-rem   unpack.s), ~5.4 KB more memory free: build\vezerk_packed.d64
 rem Needs cc65 and VICE: set CC65 and VICE to their folders if they are
 rem not in the places below.
+rem build.bat test: the keys 1..8 give the power-ups: build\vezerk_test.d64
 setlocal
 cd /d "%~dp0"
 set DISK=vezerk
 set VZ_PACKED=
 set OPTS=%*
-if /i "%~1"=="packed" set DISK=vezerk_packed
-if /i "%~1"=="packed" set VZ_PACKED=1
-if /i "%~1"=="packed" set OPTS=%2 %3 %4 %5
+if /i "%~1"=="test" set DISK=vezerk_test
+if /i "%~1"=="test" set OPTS=-D PTEST
 if not defined CC65 set CC65=c:\cc65
 if not defined VICE set VICE=D:\Emulatoren\GTK3VICE-3.6.1-win64
 rem (CC65 may name the cc65 folder or its bin folder)
@@ -30,6 +28,7 @@ if not exist "%CC65BIN%\ca65.exe" (echo cc65 not found in %CC65%: set CC65 & exi
 if not exist "%VICEBIN%\c1541.exe" (echo VICE not found in %VICE%: set VICE & exit /b 1)
 if not exist build mkdir build
 python gen_vezerk.py || exit /b 1
+python gen_fig.py || exit /b 1
 set PRE=
 set TOP=
 set VOI=

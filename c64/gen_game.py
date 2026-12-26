@@ -1,13 +1,13 @@
 """gen_game.py: data of the C64 game -> build/game_data.inc, charset.bin, sprites.bin
 
 The levels, sentences, texts and characters come from the Plus/4 version
-(..\\build\\vz_data.inc, written by its build.bat; only read here), the
+(..\\original\\build\\vz_data.inc, written by its build.bat; only read here), the
 TED colours are translated.  New here: the sprites."""
 import os, random, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(HERE, "build")
-SRC = os.path.join(HERE, "..", "build", "vz_data.inc")
+SRC = os.path.join(HERE, "..", "original", "build", "vz_data.inc")
 os.makedirs(BUILD, exist_ok=True)
 
 # ---------------------------------------------------------------- the Plus/4 data
@@ -85,8 +85,8 @@ L += rows("t_nohint", text(" " * 25))
 L += rows("glow_tab", [3, 3, 14, 14, 14, 14, 6, 6, 6, 6, 6, 14, 14, 14, 14, 3])
 
 # the title music: the SID tunes of the Plus/4 version, as they are
-open(os.path.join(BUILD, "music.inc"), "w").write("; from ..\\build\\vz_sid.inc (gen_game.py)\n" + open(
-    os.path.join(HERE, "..", "build", "vz_sid.inc")).read())
+open(os.path.join(BUILD, "music.inc"), "w").write("; from ..\\original\\build\\vz_sid.inc (gen_game.py)\n" + open(
+    os.path.join(HERE, "..", "original", "build", "vz_sid.inc")).read())
 
 # ---------------------------------------------------------------- the words
 # The numbers of the words in the game (wn_*) -> in the C64 vocabularies,

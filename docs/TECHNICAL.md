@@ -10,6 +10,9 @@ the ROM words. As far as we know, these may be the first new words made
 for the T6721A since 1984 (December 2026), and VEZERK the first game
 made exclusively for the Commodore 364.
 
+This page is about version 1.1. Version 1.0 and its source are in
+[`original/`](../original).
+
 **Disk:** `build\vezerk.d64`. Attach it in YAPE 1.2.1 in V364 mode; it
 autostarts.
 
@@ -29,8 +32,9 @@ autostarts.
 
 If the time runs out, the base explodes with you inside: game over.
 A briefing screen ("YOUR MISSION") explains the mission before each one:
-the goal, the 7 power-ups in two rows (icon and name), a line for each
-special one in its colour (laser, map, EMP, shield, time), the M key.
+the goal, the 8 power-ups in two rows (icon and name), a line for each
+special one in its colour (laser, map, EMP, shield, time, machine gun),
+the M key.
 FIRE starts it. The robots are silent on this page (a robot still
 talking is cut off, the subtitle row is empty).
 
@@ -51,9 +55,10 @@ talking is cut off, the subtitle row is empty).
   the start). Power-ups you have seen but not taken are shown too. The
   game waits while the map is open, the countdown too. M or fire goes
   back.
-- **Power-ups** lie in 22 rooms (one per room, never in the entrance):
+- **Power-ups** lie in 26 rooms (one per room, never in the entrance):
   - gem: 500 points (8 of them);
   - ray gun: 50 laser shots, at most 99 (4 of them);
+  - machine gun: 100 shots (4 of them), see below;
   - heart: an extra life, at most 5 (2 of them);
   - map: the whole base on the map, every room, door and power-up (1, in
     a room 3 to 8 rooms from the entrance, so it helps early). Rooms you
@@ -65,8 +70,8 @@ talking is cut off, the subtitle row is empty).
     shoot them meanwhile (their usual points). It ends when you leave
     the room;
   - shield (cyan, 2 of them): it takes one hit, whatever it is: a robot's
-    shot, a robot, a wall, the spark. While you have it you are cyan and
-    it shows in the status row next to your lives. When it takes the hit,
+    shot, a robot, a wall, the spark. While you have it there is a ring
+    around you, you are cyan and it shows in the status row next to your lives. When it takes the hit,
     a robot you walked into or that walked into you is destroyed (its
     points), the spark goes out (a new one comes when the room's time is
     up again). Then you blink white for 1.5 seconds and nothing can hurt
@@ -77,8 +82,18 @@ talking is cut off, the subtitle row is empty).
     and added when the countdown starts.
 - **The laser**: while you have laser shots, fire shoots a red beam
   instead of a normal shot. It goes through robots and robot shots to the
-  next wall and burns a hole 3 cells wide into it (never in the outer
-  wall). The holes last until you leave the room or die.
+  next wall and burns a hole 3 cells wide into it. The holes last until
+  you leave the room or die. In an outer wall it opens a new door, but only
+  where a door would be (top and bottom: columns 18-21; left and right: rows
+  11-13) and only if there is a room behind it (`blast_out`). That door
+  stays, from both sides, and is on the map. Not at the edge of the base and
+  not through the red door.
+- **The machine gun**: hold fire and it shoots every 4 frames, up to 8 shots
+  in the air (the pistol: 2). The status row counts from 100 down. If you
+  have the laser too, the weapon you took last shoots first (`weapon_now`).
+- **Contact with a robot** counts when drawn pixels of the two figures meet
+  (`fig_hit`, `fig_touch`), not before. Robots keep 3 cells away from each
+  other (`rob_near`), so their pictures never overlap.
 - **Robots** walk towards you. There are 4 kinds, each with its own
   shape, colour and points (`KINDS` in `gen_vezerk.py`):
 
@@ -177,8 +192,8 @@ talking is cut off, the subtitle row is empty).
   still. Fire alone shoots ahead.
 - Pushing two directions at once walks a staircase.
 - M: the map of the base.
-- F (on the title only): the text font, bold or thin (ont_sel,
-  set_font copies chars 0..63 from charset or ont_thin). It stays
+- F (on the title only): the text font, bold or thin (`font_sel`,
+  set_font copies chars 0..63 from charset or `font_thin`). It stays
   for the game. Nothing on the screen shows it; the start is bold.
 - **T (for testing, only in a build with `build.bat -D CHEAT`; not in
   the normal build and not on the disk):** straight into the room of the
@@ -321,9 +336,10 @@ Steps:
    - the charset (our own text font from `font_vezerk.py`: wide, squared
      letters, 2-pixel stems, cut corners, a slashed zero; plus walls,
      player, spark, shots, explosion,
-     laser beam, terminal, the 7 power-ups (chars 98-104, one after the
+     laser beam, terminal, the 8 power-ups (chars 98-105, one after the
      other: `player_step` takes that range), the 4 robot kinds (chars
-     108-111), logo blocks and portrait);
+     108-111), logo blocks, portrait, and the
+     logo's chars with the version and the year, `VERSION` and `YEAR`);
    - animation frames: 8 for the robots (the eye scans, the legs step;
      32 bytes a frame, all 4 kinds), 4 for the spark;
    - the robot kinds (`rk_*`: colour, pace, aim, rest, wits, points),
@@ -335,10 +351,12 @@ Steps:
    - the two versions of the title music, from the ABC tune.
 
    It also copies `build\vocab.bin` from `words\vocab.prg`.
-2. ca65 / ld65 build `vezerk.s` (with `speech.s` and `sid.s`) into `build\vezerk.prg` and `build\hi_A000.bin` (the SID music)
-   ($1001, SYS 4109).
+   `gen_fig.py` writes the multicolour figures, `build\fig.inc`.
+2. ca65 / ld65 build `vezerk.s` (with `figures.s`, `speech.s` and `sid.s`)
+   into `build\vezerk.prg` ($1001, SYS 4109) and the parts above `$8000`,
+   `build\hi_*.bin` (named by their address).
 3. `tools\common\logo.py` / `logo.s` build the loading screen `VZ LOGO`.
-4. `tools\common\pack.py` makes the packed `VZ GAME` (33.2 KB to 20.6 KB) and
+4. `tools\common\pack.py` makes the packed `VZ GAME` (37.5 KB to 23.7 KB) and
    checks it in py65.
 5. `petcat` builds the boot program and `c1541` the disk.
 
@@ -374,7 +392,7 @@ the raster IRQ, keyboard, joysticks and speech chip. Screen pictures go to
     screen changes; thin chosen on the title stays in the game.
 - `python tools\test_powerups.py [outdir]` checks EMP, shield and time
   capsule, each walked onto in a room:
-  - the briefing page: the 7 power-ups in two rows, their lines; the
+  - the briefing page: the 8 power-ups in two rows, their lines; the
     base: 3 EMP, 2 shields, 2 time capsules;
   - EMP: the robots grey, a robot shot in the air gone; 5 s later none
     moved, their glyphs (eyes) unchanged; blinking at the end, then their
@@ -448,6 +466,18 @@ the raster IRQ, keyboard, joysticks and speech chip. Screen pictures go to
   page silent (nothing queued, the subtitle row empty), "COINS DETECTED
   IN POCKET" in the first room, a robot still talking cut off (STOP) at
   the next briefing.
+- `python tools\test_gun.py`: the machine gun: taken, the burst, the counter,
+  robots hit, together with the laser, empty.
+- `python tools\test_outer.py [seed]`: the laser at the outer walls: a new
+  door only where a door can be, on both sides, for good.
+- `python tools\test_overlap.py [seed]`: full rooms, you walk at random: no
+  picture overlaps another or a wall, the robots still move, footsteps.
+- `python tools\test_touch.py [seed]`: you are hit exactly when drawn pixels
+  meet, with the shield the robot goes.
+- `python tools\shot_extra.py`: the ring, shots behind the figures and the
+  map leave nothing behind on the screens.
+- `python tools\fps_vice.py` measures the pictures a second in VICE (it
+  needs a build with `-D FPS`).
 - `python tools\yape_probe.py image.d64 prefix wait shot sleep:N tap:SPACE RIGHT ...`
   runs YAPE, holds keys, takes screenshots and records the sound.
 
@@ -455,14 +485,18 @@ the raster IRQ, keyboard, joysticks and speech chip. Screen pictures go to
 
 | Address | Use |
 | :--- | :--- |
-| `$0800` / `$0C00` | attributes / screen |
-| `$1001`-`$7F4B` | program, data, vocabulary (8.4 KB), TED music (2.3 KB) |
+| `$0800` / `$0C00` | attributes / screen: the title and the texts; in a room the game's hidden screen (who is where) |
+| `$1001`-`$7AC9` | program, data, vocabulary (8.4 KB), TED music (2.3 KB) |
 | `$8000`-`$8987` | HIBSS: the map of the base (doors, robots left, items, distances, rooms seen), and the room under the map screen |
-| `$8988`-`$9033` | BSS: wall map, room cells, variables, music player (cleared at the start) |
-| `$A000`-`$B3BE` | the SID music (`sid.s`: player, instruments, tunes; its variables from `$B377`) |
+| `$8988`-`$947F` | BSS: wall map, room cells, variables, music player (cleared at the start) |
+| `$9590`-`$9A97` | FIGDAT: the figures' pictures (`gen_fig.py`) |
+| `$A000`-`$BF86` | the SID music (`sid.s`), `blast_out`, then their variables |
 | `$C000` | charset, 256 characters (ROM off for good, own IRQ at `$FFFE`) |
-| `$C800`-`$FCFF` | free |
-| zero page `$02`-`$1B` | game; `$1A`/`$1B` the music player (IRQ) |
+| `$C800` / `$CC00` | screen A of the rooms (at the start: `fig_init`) |
+| `$D000` / `$D800` | the charsets of screens A and B |
+| `$E000` / `$E400` | screen B |
+| from `$E800` | the figures' pictures, shifted (made at the start) |
+| zero page | game, speech, figures; `$1A`/`$1B` the music player (IRQ) |
 
 The raster IRQ comes at line 204, just under the last text row. It writes
 the border colour (`TED_BORDER`) only when it changes (`border_cur`):
@@ -470,15 +504,32 @@ each write to a TED colour register shows a stray dot in the border,
 and as the music takes a different time each frame, the dot flickered
 under the bottom row.
 
-`VZ GAME` is the packed file (`$1001`-`$6146`). Its depacker runs at
-`$8900` and unpacks the game to `$1001` and the SID music
-(`build\hi_A000.bin`, `SIDHI` in `vezerk.cfg`) to `$A000`. HIBSS and BSS (`vezerk.cfg`: both in `HIRAM` from `$8000`)
-are not in the file; while the game is unpacked, the depacker's stream
-lies there. The start code clears BSS. HIBSS is not cleared: `gen_map`
-fills the map tables for each new base, and the map screen saves the
-room before it reads it back. Free: 180 bytes below `$8000` (the
-program can grow up to there), `$9034`-`$9FFF`, `$B3BF`-`$BFFF` and `$C800`-`$FCFF`
-(data made at run time only).
+`VZ GAME` is the packed file. Its depacker runs at `$8900` and unpacks the
+game to `$1001` and the parts `build\hi_*.bin` to their addresses. HIBSS and
+BSS (`vezerk.cfg`: both in `HIRAM` from `$8000`) are not in the file; while
+the game is unpacked, the depacker's stream lies there. The start code clears
+BSS in whole pages. HIBSS is not cleared: `gen_map` fills the map tables for
+each new base, and the map screen saves the room before it reads it back.
+Free: about 1.3 KB below `$8000`.
+
+## The figures (`figures.s`, `gen_fig.py`)
+
+Robots, spark and player are 14 x 14 pixels in the TED's multicolour text
+mode and glide. Walls and texts stay hires: in that mode bit 3 of a cell's
+colour decides.
+
+- The game itself works on the screen at `$0C00` as in version 1.0. In a room
+  that one is not shown. Shown is one of two others, each with its own
+  charset. The figures are drawn on the hidden one, 9 characters each, then
+  the two change places in the interrupt below the picture. So nothing
+  flickers.
+- `fig_frame` draws as many figures as fit into the TV frame. The pace of the
+  game does not depend on it: in VICE about 25 pictures a second with 3 robots
+  and 12 with 12, the game always at full pace.
+- A cell has one colour of its own. So a figure moves 2-3 pixels away from a
+  wall or an item beside it (`fig_place`): no colour clash.
+- Shots, the laser beam and explosions pass behind the figures.
+- The map shows you as the walking figure.
 
 ## Speech driver (`speech.s`)
 
@@ -504,23 +555,5 @@ empties the queue.
 Important: the **first byte must be sent without asking**. If the driver
 waits for a data request first, the chip never starts.
 
-### Compressed words (`build.bat packed`)
-
-`build.bat packed` sets `PACKED = 1` (in `build\vz_conf.inc`) and writes
-`build\vezerk_packed.d64`. The normal build has none of this code.
-
-- `words\packed.bin` has the 30 words in 1826 bytes (raw: 8424), in the
-  order of the alphabet; `wm_map` translates the word numbers of
-  `words.txt`. "Shoot" and "Destroy" are newer versions than in `vocab.prg`.
-- A word is a chain of key frames. The frames in between are held or
-  averaged. The filter values come from three tables of sounds; all
-  numbers are Huffman codes (`unpack.s`).
-- `sp_unpack` (IRQ, once per TV frame) unpacks one 20 ms frame of speech
-  into a ring of 256 bytes, and the chip is fed from there. A word starts
-  2-3 TV frames later than in the normal build.
-- It uses zero page `$20-$2D` and 1.3 KB of RAM behind the variables
-  (`SPBSS`). 5603 bytes are free below `$8000` (normal build: 180).
-- `tools\test_unpack.py` speaks every word and compares each byte with
-  `words\unpacked.prg`. The tests use the build made last.
-- The announcer (`ANNOUNCER`) needs the normal build.
-- Tested in YAPE and in the simulator, not on a real speech chip.
+Version 1.0 can also be built with compressed words (`build.bat packed`, in
+[`original/`](../original)); in 1.1 the figures need that memory.

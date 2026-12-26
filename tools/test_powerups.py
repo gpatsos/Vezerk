@@ -132,7 +132,7 @@ s.run(60)
 fire()
 check("the briefing (game %d)" % s.v("game"), s.v("game") == G_BRIEF)
 icons = [(3, 11, "CH_IBON"), (13, 11, "CH_ILAS"), (23, 11, "CH_ILIFE"), (32, 11, "CH_IMAP"),
-         (8, 13, "CH_IEMP"), (17, 13, "CH_ISHLD"), (28, 13, "CH_ITIME")]
+         (3, 13, "CH_IEMP"), (13, 13, "CH_ISHLD"), (23, 13, "CH_ITIME"), (32, 13, "CH_IGUN")]
 check("the power-ups in two rows, with their names",
       all(scr(x, y) == C[k] for x, y, k in icons) and "EMP" in s.text(13)
       and "SHIELD" in s.text(13) and "TIME" in s.text(13) and "LASER" in s.text(11))

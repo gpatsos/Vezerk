@@ -6,7 +6,7 @@
 ;  sound (entries of the tables for k1-k4 and k5-k10), energy step; the
 ;  frames in between are held or averaged.  All codes are Huffman codes.
 ;  The sound tables are expanded once (wm_init) into RAM.  Made by
-;  WordMaker (words/packed.bin); the 6 tables: 0 control, 1 energy,
+;  our encoder (words/packed.bin); the 6 tables: 0 control, 1 energy,
 ;  2 pitch, 3 k1-k4, 4 k5-k10, 5 unvoiced k1-k4.
 ;
 ;  wm_init                   once
@@ -424,7 +424,7 @@ wm_send:
 
 wm_start:
         tax
-        lda wm_map,x            ; the game's number -> WordMaker's
+        lda wm_map,x            ; the game's number -> packed.bin's
         asl a                   ; (at most 127 words)
         pha
         ldy #12

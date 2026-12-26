@@ -1,7 +1,6 @@
 # everything in build/ is made by build.bat, except the disk to play
 build/*
 !build/vezerk.d64
-!build/vezerk_packed.d64
 
 # sound files from outside (the ElevenLabs narrator test), not part of the game
 *.mp3

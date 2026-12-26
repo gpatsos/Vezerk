@@ -90,9 +90,9 @@ the spark comes for you.
 
 ## Building
 
-You need the whole project, not only this folder: levels, texts, tunes, the
-loading picture and the packer come from the Plus/4 version in the folder
-above. Install [cc65](https://cc65.github.io/), VICE 3.x (`c1541`) and Python 3
+You need the whole project, not only this folder: levels, texts and tunes
+come from version 1.0 of the Plus/4 game (`original/`), the loading picture and
+the packer from the folder above. Install [cc65](https://cc65.github.io/), VICE 3.x (`c1541`) and Python 3
 with Pillow and py65 (`pip install pillow py65`), then:
 
 ```

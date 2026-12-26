@@ -4,6 +4,8 @@
 
 **A talking robot maze shooter for the Commodore 364**
 
+Version 1.1 (2026)
+
 ![VEZERK title screen](docs/screenshots/title.png)
 
 *Break into the robot base. Steal the data. Get out before it blows up.*
@@ -11,7 +13,7 @@
 | Version | Download | |
 | :--- | :--- | :--- |
 | **Commodore 364 / Plus/4** | [vezerk.d64](https://github.com/gpatsos/Vezerk/raw/main/build/vezerk.d64) | this page |
-| **Commodore 64 + Magic Voice** (new) | [vezerk64.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64.d64) | [the C64 page](c64/README.md) |
+| **Commodore 64 + Magic Voice** | [vezerk64.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64.d64) | [the C64 page](c64/README.md) |
 
 </div>
 
@@ -34,6 +36,21 @@ first game made for the Commodore 364.
 There is now also a **[version for the Commodore 64](c64/README.md)** with the
 Magic Voice module.
 
+## New in version 1.1
+
+- **New graphics in the rooms:** bigger robots, spark and player in
+  multicolour that glide over the screen instead of jumping from character
+  to character. No colour clash with the walls, no flicker.
+- **Machine gun:** a new weapon with 100 shots. Hold fire.
+- **New ways out:** the laser also burns doors into the outer walls of a
+  room. Shoot at the place where a door would be.
+- The shield is a ring around you, and you see the gun in your hand while
+  you have laser shots.
+- A robot only gets you when it really touches you, to the pixel.
+- You hear your footsteps.
+
+The first version, 1.0, is kept in [`original/`](original).
+
 ## Features
 
 - **Robots that talk:** "INTRUDER ALERT", "HUMANOID DETECTED", "THE
@@ -45,8 +62,8 @@ Magic Voice module.
   self-destruct countdown runs out.
 - **4 kinds of robots,** from the slow drone that never shoots to the
   killer that aims fast and almost never rests.
-- **7 power-ups:** gems, a laser that burns holes into walls, extra
-  lives, a map of the base, an EMP, a shield and time capsules.
+- **8 power-ups:** gems, a laser that burns holes into walls, a machine
+  gun, extra lives, a map of the base, an EMP, a shield and time capsules.
 - **Title music:** the Greek traditional song "Mandalena", in a
   Vangelis-style synth version and a traditional zeibekiko version, with
   the robot cutting in now and then. With a SID card (at `$FD40`) both
@@ -64,10 +81,12 @@ Magic Voice module.
 | :---: | :---: |
 | ![The mission briefing](docs/screenshots/briefing.png) | ![The robots: four kinds](docs/screenshots/robots.png) |
 | The mission briefing | Four kinds of robots, each with its own colour |
-| ![The laser burns a hole into the wall](docs/screenshots/laser.png) | ![The map of the base](docs/screenshots/map.png) |
-| The laser burns through walls | The map of the base |
+| ![The machine gun](docs/screenshots/gun.png) | ![The laser burns a hole into the wall](docs/screenshots/laser.png) |
+| The machine gun: 100 shots | The laser burns through walls |
 | ![EMP: the robots are frozen](docs/screenshots/emp.png) | ![Shield](docs/screenshots/shield.png) |
 | EMP: the robots stand still | The shield takes one hit |
+| ![The map of the base](docs/screenshots/map.png) | ![The countdown is running](docs/screenshots/countdown.png) |
+| The map of the base, here with the map power-up | The countdown is running |
 
 ## How to play
 
@@ -81,8 +100,8 @@ Magic Voice module.
 Without the speech chip the robots are silent (the subtitles still
 show).
 
-VEZERK was tested on a real Plus/4 and in YAPE. We recommend YAPE: it
-is the emulator with the V364 speech chip. With its SID card switched
+Version 1.1 was tested in YAPE and in VICE, version 1.0 also on a real
+Plus/4. We recommend YAPE: it is the emulator with the V364 speech chip. With its SID card switched
 on (at `$FD40`) you also hear the SID versions of the title music.
 
 ### Controls
@@ -108,8 +127,6 @@ on (at `$FD40`) you also hear the SID versions of the title music.
 Don't touch the walls, they are electrified. And don't stay too long in a
 room: the spark comes for you.
 
-![The countdown is running](docs/screenshots/countdown.png)
-
 ### The robots
 
 | | Kind | Points | How it fights |
@@ -126,7 +143,8 @@ The deeper you get, the more hunters and killers there are.
 | Power-up | What it does |
 | :--- | :--- |
 | Gem | 500 points |
-| Ray gun | 50 laser shots: the beam destroys every robot in its way and burns a hole into the next wall |
+| Ray gun | 50 laser shots: the beam destroys every robot in its way and burns a hole into the next wall, in an outer wall a new door |
+| Machine gun | 100 quick shots: hold fire. The weapon you took last is used first |
 | Heart | an extra life |
 | Map | shows the whole base, with all rooms, doors and power-ups |
 | EMP | freezes all robots in the room for 8 seconds; their shots vanish |
@@ -152,21 +170,20 @@ build.bat
 ```
 
 It generates the graphics, music and word tables (`gen_vezerk.py`),
-assembles the game (`vezerk.s` with the speech driver `speech.s` and the SID player `sid.s`), packs
+assembles the game (`vezerk.s` with the figures `figures.s`, the speech driver `speech.s` and the SID player `sid.s`), packs
 it and writes `build/vezerk.d64`.
 
-`build.bat packed` makes the same game with compressed robot words
-(`build/vezerk_packed.d64`): 1.8 KB instead of 8.4 KB of speech, unpacked
-while the robots talk (`unpack.s`). That leaves about 5.4 KB more memory
-free. "Shoot" and "Destroy" are newer versions there.
+`build.bat test` makes `build/vezerk_test.d64`: there the keys 1 to 8 give you
+the power-ups.
 
 | Folder | What is in it |
 | :--- | :--- |
-| `words/` | the 30 robot words, already encoded for the T6721A (`vocab.prg`; compressed: `packed.bin`) |
+| `words/` | the 30 robot words, already encoded for the T6721A (`vocab.prg`) |
 | `tools/common/` | the loading screen and the packer (shared Plus/4 tools) |
 | `tools/` | the simulator and the tests |
 | `docs/` | technical notes and screenshots |
 | `c64/` | the C64 version (its own [`build.bat`](c64/README.md#building)) |
+| `original/` | version 1.0 of the Plus/4 game, for reference; the C64 version takes its data from there |
 
 ### Tests
 

@@ -51,7 +51,7 @@ ROW_BOT     = 23
 ROW_SUB     = 24                ; subtitles
 
 MAXR        = 12                ; robots
-MAXPB       = 2                 ; player shots
+MAXPB       = 8                 ; player shots (the machine gun's; else 2)
 MAXRB       = 4                 ; robot shots
 MAXEX       = 8                 ; explosions
 
@@ -72,6 +72,7 @@ G_WIN       = 7                 ; out of the base in time: the time bonus
 
 P_PERIOD    = 5                 ; TV frames per step of the player
 P_COOL      = 7                 ; TV frames between two shots
+MG_COOL     = 4                 ; the same, the machine gun
 
 MAP_W       = 10                ; the base: 10 x 10 rooms, room = y * 10 + x
 MAP_N       = MAP_W * MAP_W
@@ -87,6 +88,7 @@ IT_MAP      = 5                 ; the map power-up: the whole base on the map
 IT_EMP      = 6                 ; EMP: the robots of the room stand still
 IT_SHIELD   = 7                 ; the shield: takes one hit
 IT_TIME     = 8                 ; the time capsule: 20 seconds more to escape
+IT_GUN      = 9                 ; the machine gun: 100 shots
 EMP_TIME    = 200               ; EMP: steps of 2 frames (8 s); the last
 EMP_WARN    = 50                ; EMP_WARN steps (2 s) the robots blink
 SH_INV      = 75                ; frames safe (blinking) after the shield's hit
@@ -118,6 +120,7 @@ COL_FROZEN  = $41               ; robots under EMP: grey, switched off
 COL_SHIELD  = $63               ; the shield, you with it (cyan)
 COL_FLASH   = $71               ; you blinking after the shield's hit
 COL_ITIME   = $67               ; the time capsule (gold)
+COL_GUN     = $65               ; the machine gun
 
 ; zero page
 ptr         = $02
@@ -134,6 +137,55 @@ pcol        = $15
 wup         = $16               ; (2)
 wdn         = $18               ; (2)
 MU_PTR      = $1A               ; (2) the music (IRQ): its own pointer
+; (figures.s)
+f_img       = $40
+f_dst       = $42
+f_chr       = $44
+f_att       = $46
+f_log       = $48
+fw_last     = $4A               ; frame_wait: the last frame seen
+disp_on     = $4B               ; bit 7: a room is shown
+dp          = $4C
+f_sh        = $4E
+f_yo        = $4F
+f_c0        = $50
+f_r0        = $51
+f_nc        = $52
+f_nr        = $53
+f_c         = $54
+f_r         = $55
+f_code      = $56
+f_col       = $57
+f_ofs       = $58               ; OFS_A or OFS_B: the hidden screen
+f_tmp       = $59
+f_pic       = $5A
+g_c         = $5B
+g_st        = $5C
+g_lim       = $5D
+g_sx        = $5E
+g_sy        = $5F
+f_x         = $60
+f_ch        = $61
+f_at        = $62
+wg_a        = $64               ; wall_glow: the colours of both screens
+wg_b        = $66
+wg_map      = $68
+nr_l        = $6A
+nr_s        = $6B
+g_xo        = $6C
+g_yo        = $6D
+st_on       = $6E               ; 1: the noise is a footstep (quiet)
+fps_n       = $6F
+f_str       = $70               ; the cells: characters a column, the first one,
+f_base      = $71
+f_rg        = $72               ; 1: with the ring; its cells with you in them:
+g_cl        = $73               ; columns, rows
+g_ch        = $74
+g_rl        = $75
+g_rh        = $76
+pf_mg       = $79               ; player_fire: 1 = the machine gun
+fig_hit     = $78               ; not 0: your pixels met a robot's (figures.s)
+f_ov        = $77               ; 1: over everything (the spark; you on the map)
 
         .import __BSS_RUN__, __BSS_SIZE__
         .macpack longbranch
@@ -213,7 +265,7 @@ start:
         sta ptr2
         lda #>CHARSET
         sta ptr2+1
-        ldx #8
+        ldx #2                  ; (chars 64..255: loaded there)
         ldy #0
 :       lda (ptr),y
         sta (ptr2),y
@@ -246,6 +298,7 @@ start:
         sta rnd+1
         jsr sp_init
         jsr sid_detect
+        jsr fig_init
         lda #0
         sta mu_sid
         sta mu_tune
@@ -280,6 +333,7 @@ irq:
 :       jsr sfx_run
 :       lda snd_h1              ; voice 1 high bits; chars from RAM
         sta TED_BMP
+        jsr fig_irq
         jsr sp_tick
         lda flash
         beq :+
@@ -305,11 +359,21 @@ irq:
 ; ======================================================================
 ;  helpers
 ; ======================================================================
+; frame_wait: the next TV frame; when the last one took too long: at once
+; (up to 3 frames are made good, so the game keeps its pace)
 frame_wait:
-        lda ticks
+        lda fw_last
 :       cmp ticks
         beq :-
-        rts
+        inc fw_last
+        lda ticks
+        sec
+        sbc fw_last
+        cmp #4
+        bcc :+
+        lda ticks
+        sta fw_last
+:       rts
 
 ; random: 16-bit xorshift (7, 9, 8); A = new high byte (keeps X, Y)
 random:
@@ -373,11 +437,13 @@ put_cell:
         sta (scr),y
         lda pcol
         sta (col),y
-        rts
+        jmp disp_cell
 
 ; print_at: ptr2 = text ($FF ends), X = column, Y = row, A = colour
 print_at:
         sta pcol
+        lda #1
+        sta row_dirty,y
         jsr cell_ptr
         txa
         clc
@@ -437,6 +503,8 @@ clear_screen:
 
 ; clear_row: Y = row (keeps Y)
 clear_row:
+        lda #1
+        sta row_dirty,y
         jsr cell_ptr
         sty tmp+3
         ldy #39
@@ -591,6 +659,7 @@ common_frame:
 ; the colour of glow_tab (16 steps of 8 frames); WG_ROWS rows per frame,
 ; so a pass over the screen takes 13 frames; the door keeps its red
 WG_ROWS = 2
+.segment "SIDHI"
 wall_glow:
         lda ticks
         lsr a
@@ -600,16 +669,26 @@ wall_glow:
         tax
         lda glow_tab,x
         sta wg_col
+        tax
+        lda col_map,x
+        sta wg_map
         lda #WG_ROWS
         sta wg_n
 @row:   ldy wg_row
         lda row_lo,y
         sta ptr
         sta ptr2
+        sta wg_a
+        sta wg_b
         lda row_hi,y
         sta ptr+1
         eor #(>SCREEN) ^ (>ATTR)
         sta ptr2+1
+        clc
+        adc #OFS_A
+        sta wg_a+1
+        adc #OFS_B - OFS_A
+        sta wg_b+1
         ldy #39
 @cell:  lda (ptr),y             ; a wall char (CH_WALL .. CH_WALL + 15)?
         and #$F0
@@ -620,6 +699,18 @@ wall_glow:
         beq @next
         lda wg_col
         sta (ptr2),y
+        bit disp_on
+        bpl @next
+        lda (wg_a),y            ; (not where the spark is)
+        and #8
+        bne :+
+        lda wg_map
+        sta (wg_a),y
+:       lda (wg_b),y
+        and #8
+        bne @next
+        lda wg_map
+        sta (wg_b),y
 @next:  dey
         bpl @cell
         ldy wg_row
@@ -631,6 +722,7 @@ wall_glow:
         dec wg_n
         bne @row
         rts
+.segment "CODE"
 .assert CH_WALL & 15 = 0, error, "wall_glow: CH_WALL must be a multiple of 16"
 
 ; ======================================================================
@@ -829,6 +921,7 @@ title:
         jsr sp_flush
         jsr clear_screen
         jsr draw_title
+        jsr fig_frame
         jsr music_start
         lda #8
         sta mu_vol
@@ -1321,6 +1414,9 @@ game_start:
         sta score+2
         sta mission
         sta laser
+        sta mg
+        sta mg_h
+        sta weapon
         sta shield
         lda #1
         sta mission_bcd
@@ -1359,6 +1455,7 @@ play:
         jsr read_t
 .endif
         jsr @state
+        jsr fig_frame
         jmp @loop
 @state: lda game                ; the routine of the state
         asl a
@@ -1376,12 +1473,16 @@ play_frame:
         beq :+
         jmp map_open
 :
+.ifdef PTEST
+        jsr read_p
+.endif
 .ifdef CHEAT
         lda key_t               ; T (tester): into the terminal room, after
         beq :+                  ; the data theft into the entrance room
         jmp cheat_goal
 :
 .endif
+        jsr fig_touch
         jsr player_update
         lda game
         cmp #G_PLAY
@@ -1422,6 +1523,33 @@ read_m:
 @up:    lda #0
         sta m_old
 @rts:   rts
+
+.ifdef PTEST
+; read_p (build.bat test): 1..8 in the game: the power-up at once: shield, laser,
+; EMP, map, life, time capsule, bonus, machine gun
+read_p:
+        ldx #7
+@l:     stx tmp+1
+        lda pk_row,x
+        jsr key_row
+        ldx tmp+1
+        and pk_bit,x
+        bne @hit
+        dex
+        bpl @l
+        lda #0
+        sta t_old
+@rts:   rts
+@hit:   lda t_old
+        bne @rts
+        inc t_old
+        lda pk_char,x
+        pha
+        jmp take_it
+pk_row:     .byte $7F, $7F, $FD, $FD, $FB, $FB, $F7, $F7
+pk_bit:     .byte 1, 8, 1, 8, 1, 8, 1, 8
+pk_char:    .byte CH_ISHLD, CH_ILAS, CH_IEMP, CH_IMAP, CH_ILIFE, CH_ITIME, CH_IBON, CH_IGUN
+.endif
 
 .ifdef CHEAT
 ; read_t (tester): key_t = 1 in the frame the T key goes down
@@ -1511,9 +1639,10 @@ brief_draw:
         PRINT t_blas, 15, 11, COL_TEXT
         PRINT t_blife, 25, 11, COL_TEXT
         PRINT t_bmap, 34, 11, COL_TEXT
-        PRINT t_bemp, 10, 13, COL_TEXT
-        PRINT t_bshld, 19, 13, COL_TEXT
-        PRINT t_btime, 30, 13, COL_TEXT
+        PRINT t_bemp, 5, 13, COL_TEXT
+        PRINT t_bshld, 15, 13, COL_TEXT
+        PRINT t_btime, 25, 13, COL_TEXT
+        PRINT t_bgun, 34, 13, COL_TEXT
         ldx #BRIEF_N - 1        ; the power-ups before their names
 @icon:  ldy brief_iy,x
         jsr cell_ptr
@@ -1532,6 +1661,7 @@ brief_draw:
         PRINT t_b8, t_b8_X, 17, COL_IEMP
         PRINT t_b9, t_b9_X, 18, COL_SHIELD
         PRINT t_b10, t_b10_X, 19, COL_ITIME
+        PRINT t_b11, t_b11_X, 20, COL_GUN
         PRINT t_b6, t_b6_X, 21, COL_TEXT
         PRINT t_press, t_press_X, 23, $32
 .if ANN_N > 0
@@ -1539,11 +1669,11 @@ brief_draw:
 .else
         rts
 .endif
-BRIEF_N     = 7
-brief_ix:   .byte 3, 13, 23, 32, 8, 17, 28      ; the icons: columns,
-brief_iy:   .byte 11, 11, 11, 11, 13, 13, 13    ; rows, what (it_char):
-brief_it:   .byte 0, 1, 2, 4, 5, 6, 7           ; bonus, laser, life, map,
-                                                ; EMP, shield, time
+BRIEF_N     = 8
+brief_ix:   .byte 3, 13, 23, 32, 3, 13, 23, 32  ; the icons: columns,
+brief_iy:   .byte 11, 11, 11, 11, 13, 13, 13, 13 ; rows, what (it_char):
+brief_it:   .byte 0, 1, 2, 4, 5, 6, 7, 8        ; bonus, laser, life, map,
+                                                ; EMP, shield, time, gun
 
 brief_frame:
         lda fire_new
@@ -2077,7 +2207,8 @@ gen_map:
 it_list:    .byte IT_BONUS, IT_BONUS, IT_BONUS, IT_BONUS, IT_BONUS, IT_BONUS
             .byte IT_BONUS, IT_BONUS, IT_LASER, IT_LASER, IT_LASER, IT_LASER
             .byte IT_LIFE, IT_LIFE, IT_EMP, IT_EMP, IT_EMP
-            .byte IT_SHIELD, IT_SHIELD, IT_TIME, IT_TIME, 0
+            .byte IT_SHIELD, IT_SHIELD, IT_TIME, IT_TIME
+            .byte IT_GUN, IT_GUN, IT_GUN, IT_GUN, 0
 
 ; room_nb: X = room, Y = direction -> C clear: X = the room that way;
 ; C set: the edge of the base (X kept).  Keeps Y
@@ -2165,6 +2296,8 @@ map_open:
         bne :-
         jsr clear_room
         jsr map_draw
+        lda #1
+        sta fig_new
         lda #G_MAP
         sta game
         lda #0
@@ -2178,6 +2311,7 @@ map_frame:
         beq @rts
 :       lda #0
         sta fire_new
+        jsr fig_dark
         ldx #0
 :       lda save_scr,x
         sta SCREEN + 40,x
@@ -2198,6 +2332,8 @@ map_frame:
         inx
         cpx #230
         bne :-
+        lda #1
+        sta fig_new
         lda #G_PLAY
         sta game
 @rts:   rts
@@ -2359,6 +2495,7 @@ room_start:
         lda lv_spark,x
         sta room_t
         jsr clear_entities
+        jsr fig_dark
         jsr clear_room
         jsr room_seed           ; the layout: the same at every visit
         jsr build_maze
@@ -2394,6 +2531,8 @@ room_start:
         sta room_pre
         lda #150
         sta taunt_t
+        lda #1
+        sta fig_new
         lda #0
         sta sk_on
         sta bonus_done
@@ -2505,9 +2644,9 @@ draw_item:
         jmp put_cell
 @rts:   rts
 it_char:    .byte CH_IBON, CH_ILAS, CH_ILIFE, CH_TERM1, CH_IMAP
-            .byte CH_IEMP, CH_ISHLD, CH_ITIME
+            .byte CH_IEMP, CH_ISHLD, CH_ITIME, CH_IGUN
 it_col:     .byte $77, COL_LASER, $5B, COL_TERM, COL_IMAP
-            .byte COL_IEMP, COL_SHIELD, COL_ITIME
+            .byte COL_IEMP, COL_SHIELD, COL_ITIME, COL_GUN
 
 entry_x:    .byte 19, 19, 2, 37         ; by the side you come in: top,
 entry_y:    .byte 3, 21, 12, 12         ; bottom, left, right
@@ -2913,6 +3052,8 @@ render_maze:
         ldy #ROW_TOP
 render_rows:
 @row:   sty cy
+        lda #1
+        sta row_dirty,y
         jsr cell_ptr
         jsr wrow
         lda wrow_lo-1,y
@@ -2974,7 +3115,7 @@ render_rows:
         ldy cy
         iny
         cpy rm_end
-        bne @row
+        jne @row
         rts
 
 ; place_robots: on free cells away from the player: in a full room
@@ -3031,6 +3172,8 @@ place_robots:
 @far:   jsr get_cell
         cmp #32
         bne @try
+        jsr place_near
+        bcs @try
         lda cx
         sta r_x,x
         lda cy
@@ -3103,8 +3246,10 @@ clear_entities:
 :       sta rb_on,x
         dex
         bpl :-
-        sta pb_on
-        sta pb_on+1
+        ldx #MAXPB - 1
+:       sta pb_on,x
+        dex
+        bpl :-
         sta rb_count
         sta rb_tick
         rts
@@ -3198,13 +3343,25 @@ put_time:
         lda esc_s
         jmp put_bcd
 
-; draw_laser: the ray gun and the shots left (2 digits) at 29-31
+; draw_laser: the weapon in use and its shots left: the laser at 29-31, the
+; machine gun at 28-31, nothing for the pistol
 draw_laser:
         ldy #0
         jsr cell_ptr
-        ldy #29
-        lda laser
-        beq @none
+        jsr weapon_now
+        ldy #28
+        cmp #1
+        beq @las
+        bcs @gun
+        lda #32                 ; none
+:       sta (scr),y
+        iny
+        cpy #32
+        bne :-
+        rts
+@las:   lda #32
+        sta (scr),y
+        iny
         lda #CH_ILAS
         sta (scr),y
         lda #COL_LASER
@@ -3214,13 +3371,20 @@ draw_laser:
         sta pcol
         lda laser
         jmp put_bcd
-@none:  lda #32
+@gun:   lda #CH_IGUN
         sta (scr),y
+        lda #COL_GUN
+        sta (col),y
         iny
+        lda mg_h
+        ora #$30
         sta (scr),y
+        lda #COL_TEXT
+        sta (col),y
+        sta pcol
         iny
-        sta (scr),y
-        rts
+        lda mg
+        jmp put_bcd
 
 ; draw_shield: the shield in the status row (column 33) while you have it
 draw_shield:
@@ -3446,8 +3610,12 @@ player_update:
         lda pcool
         bne @rts
         jmp player_fire
-@face:  lda fire_new            ; fire alone: shoot ahead
+@face:  jsr weapon_now          ; fire alone: shoot ahead; the machine gun as
+        cmp #2                  ; long as it is held
+        beq :+
+        lda fire_new
         beq @rts
+:
         lda #0
         sta fire_new
         lda pcool
@@ -3530,9 +3698,9 @@ player_diag:
         clc
         adc dir_dx,y
         sta dg_x                ; target column
-        beq @no                 ; (the border: as a staircase)
+        jeq @no                 ; (the border: as a staircase)
         cmp #39
-        beq @no
+        jeq @no
         lda py
         clc
         adc dir_dy,x
@@ -3574,7 +3742,7 @@ player_diag:
         sta px
         lda dg_y
         sta py
-        inc pwalk
+        jsr step_snd
         jsr draw_player
         lda #P_PERIOD
         sta pmt
@@ -3651,7 +3819,7 @@ player_step:
         beq @term
         cmp #CH_IBON            ; a power-up: taken
         bcc @die
-        cmp #CH_ITIME + 1
+        cmp #CH_IGUN + 1
         bcs @die
         jsr take_item
         jmp @free
@@ -3684,25 +3852,32 @@ player_step:
         sta py
         pla
         sta px
-        inc pwalk
+        jsr step_snd
         jmp draw_player
 @exit:  jmp room_exit
 @rts:   rts
 
 player_fire:
-        lda laser               ; laser shots first
-        beq :+
+        jsr weapon_now
+        cmp #1
+        bne :+
         jmp laser_fire
-:       ldx #0
+:       lsr a
+        sta pf_mg               ; 1: the machine gun
+        tay
+        ldx #0
 :       lda pb_on,x
         beq @got
         inx
-        cpx #MAXPB
+        txa
+        cmp pf_max,y
         bne :-
         rts
 @got:   stx cur
-        lda #P_COOL
+        lda pf_cool,y
         sta pcool
+        lda pf_snd,y
+        jsr sfx_play
         ldy pdir
         tya
         sta pb_d,x
@@ -3716,10 +3891,41 @@ player_fire:
         adc dir_dy,y
         sta pb_y,x
         sta cy
-        lda #0
-        jsr sfx_play
-        ldx cur
+        lda pf_mg
+        beq :+
+        sed                     ; a shot less
+        lda mg
+        sec
+        sbc #1
+        sta mg
+        lda mg_h
+        sbc #0
+        sta mg_h
+        cld
+        jsr draw_laser
+:       ldx cur
         jmp pb_enter
+pf_max:     .byte 2, MAXPB              ; the pistol, the machine gun: shots at once,
+pf_cool:    .byte P_COOL, MG_COOL       ; frames between them, sound
+pf_snd:     .byte 0, 13
+
+; weapon_now: A = 1: the laser, 2: the machine gun, 0: the pistol; the one taken
+; last first (keeps X)
+weapon_now:
+        ldy weapon
+        beq :+
+        lda mg
+        ora mg_h
+        bne @gun
+:       lda laser
+        beq :+
+        lda #1
+        rts
+:       lda mg
+        ora mg_h
+        beq @rts
+@gun:   lda #2
+@rts:   rts
 
 ; take_item: A = the power-up the player walks onto (keeps cx, cy)
 take_item:
@@ -3728,6 +3934,7 @@ take_item:
         lda #0
         sta m_item,x
         sta it_type
+take_it:
         lda #100                ; the subtitle row: the message
         jsr msg_begin
         pla
@@ -3747,6 +3954,8 @@ take_item:
         lda #$99
 :       sta laser
         cld
+        lda #0                  ; (this one first now)
+        sta weapon
         jsr draw_laser
         PRINT t_ilas, t_ilas_X, ROW_SUB, COL_LASER
         jmp @done
@@ -3794,7 +4003,18 @@ take_item:
         jsr draw_shield
         PRINT t_ishld, t_ishld_X, ROW_SUB, COL_SHIELD
         jmp @done
-@time:  lda alert               ; the time capsule: 20 seconds more to
+@time:  cmp #CH_IGUN
+        bne @cap
+        lda mg_h                ; the machine gun: 100 shots more
+        cmp #9
+        bcs :+
+        inc mg_h
+:       lda #1
+        sta weapon
+        jsr draw_laser
+        PRINT t_igun, t_igun_X, ROW_SUB, COL_GUN
+        jmp @done
+@cap:   lda alert               ; the time capsule: 20 seconds more to
         bne :+                  ; escape; before the alarm: kept for then
         inc t_bank              ; (esc_start)
         jmp @tmsg
@@ -3807,7 +4027,7 @@ take_item:
 
 ; laser_fire: the beam from the player in direction pdir to the border or
 ; a wall; robots and shots in its way are gone; a wall inside the room
-; gets a hole (blast).  The beam stays LZ_TIME frames (laser_update)
+; gets a hole (blast), the outer wall only where doors are (blast_out).  The beam stays LZ_TIME frames (laser_update)
 laser_fire:
         sed                     ; a shot less (BCD)
         lda laser
@@ -3843,15 +4063,17 @@ laser_fire:
         adc dir_dy,x
         sta cy
         lda cx                  ; the border: the beam ends
-        beq @end
+        beq @out
         cmp #39
-        beq @end
+        beq @out
         lda cy
         cmp #ROW_TOP
-        beq @end
+        beq @out
         cmp #ROW_BOT
-        beq @end
-        jsr get_cell
+        bne :+
+@out:   jsr blast_out
+        jmp @end
+:       jsr get_cell
         cmp #32
         beq @beam
         cmp #CH_EX0
@@ -3934,6 +4156,7 @@ laser_clear:
         bne @n
 :       lda #32
         sta (scr),y
+        jsr disp_cell
 @n:     dec tmp+3
         bne @l
 lc_rts: rts
@@ -3982,6 +4205,87 @@ blast:
         lda wg_col              ; (the colour the walls glow in now)
         sta rm_wcol
         jmp render_rows
+
+.segment "SIDHI"
+; blast_out: the laser hits the outer wall at (cx, cy).  At the place where
+; doors are, with a room behind it: a new door, for good, from both sides
+; (m_conn: on the map too).  Else the wall holds; the red door as well
+blast_out:
+        ldx lz_d
+        cpx #2
+        bcs @lr
+        lda cx                  ; above, below: columns 18..21
+        cmp #18
+        bcc @no
+        cmp #22
+        bcs @no
+        lda m_y
+        jmp @in
+@lr:    lda cy                  ; the sides: rows 11..13
+        cmp #11
+        bcc @no
+        cmp #14
+        bcs @no
+        lda m_x
+@in:    cmp bo_edge,x           ; the edge of the base
+        beq @no
+        ldy cy
+        jsr wrow
+        ldy cx
+        lda (ptr),y
+        cmp #1
+        bne @no                ; (open already)
+        beq @yes
+@no:    rts
+@yes:
+        ldy m_i
+        lda m_conn,y
+        ora dir_bit,x
+        sta m_conn,y
+        tya
+        clc
+        adc dir_di,x
+        tay
+        lda m_conn,y
+        ora dir_obit,x
+        sta m_conn,y
+        lda #12
+        jsr sfx_play
+        lda lz_d
+        cmp #2
+        bcs @side
+        lda #18
+        sta cx
+:       jsr @cell
+        inc cx
+        lda cx
+        cmp #22
+        bne :-
+        beq @draw
+@side:  lda #11
+        sta cy
+:       jsr @cell
+        inc cy
+        lda cy
+        cmp #14
+        bne :-
+@draw:  ldx lz_d                ; the ends of the wall: their new shapes
+        lda bo_end,x
+        sta rm_end
+        lda wg_col
+        sta rm_wcol
+        ldy bo_row,x
+        jmp render_rows
+@cell:  ldy cy
+        jsr wrow
+        ldy cx
+        lda #0
+        sta (ptr),y
+        jmp expl_add
+bo_edge:    .byte 0, MAP_W - 1, 0, MAP_W - 1    ; m_y, m_y, m_x, m_x
+bo_row:     .byte ROW_TOP, ROW_BOT - 1, 10, 10
+bo_end:     .byte ROW_TOP + 2, ROW_BOT + 1, 15, 15
+.segment "CODE"
 
 ; blast_cell: (cx, cy), a wall inside the room: gone (an explosion there)
 blast_cell:
@@ -4151,6 +4455,7 @@ pbullets_update:
         bne :++
 :       lda #32
         sta (scr),y
+        jsr disp_cell
 :       ldx cur
         ldy pb_d,x
         lda pb_x,x
@@ -4235,6 +4540,7 @@ rbullets_update:
         bne :+
         lda #32
         sta (scr),y
+        jsr disp_cell
 :       ldx cur_b
         ldy rb_d,x
         lda rb_x,x
@@ -4297,6 +4603,7 @@ rb_enter:
         lda #32
         ldy cx
         sta (scr),y
+        jsr disp_cell
 @gone:  ldx cur_b
         lda rb_on,x
         beq :+
@@ -4364,6 +4671,7 @@ remove_rbullet:                 ; X = robot shot
         bne :+
         lda #32
         sta (scr),y
+        jsr disp_cell
 :       rts
 
 ; find_robot / find_pbullet / find_rbullet: at (cx, cy) -> X, N set if none
@@ -4686,6 +4994,7 @@ robot_try:
         lda #32
         ldy cx
         sta (scr),y
+        jsr disp_cell
         ldx cur_r
         lda #1
         jsr kill_robot
@@ -4694,7 +5003,11 @@ robot_try:
 @blk:   ldx cur_r
         clc
         rts
-@go:    lda cx
+@go:    jsr rob_near            ; not into another robot's picture, yours
+        bcc :+
+        beq @blk
+        rts
+:       lda cx
         pha
         lda cy
         pha
@@ -4802,10 +5115,12 @@ expl_update:
 @f1:    lda #CH_EX1
 @set:   ldy cx
         sta (scr),y
+        jsr disp_cell
         jmp @n
 @clr:   lda #32
         ldy cx
         sta (scr),y
+        jsr disp_cell
 @n:     dex
         bpl @l
         rts
@@ -4966,6 +5281,8 @@ lv_robots:  .byte 5, 6, 6, 7, 8, 8, 9, 10, 11
 ; sfx_play: A = effect (keeps X)
 sfx_play:
         tay
+        lda #0
+        sta st_on
         lda fx_v1t,y
         beq :+
         sta s1_t
@@ -4984,14 +5301,14 @@ sfx_play:
         sta s2_n
 :       rts
 
-;            shot rshot boom dead exit bonus spark life laser alarm item tick blast
-fx_v1t: .byte 5,   7,    0,   45,  16,  30,   40,   20,  14,   60,   12,  2,   10
-fx_v1f: .byte 218, 150,  0,   140, 40,  120,  20,   100, 228,  60,   140, 200, 60
-fx_v1d: .byte $E8, $F4,  0,   $FD, 11,  3,    1,    6,   $F2,  2,    7,   0,   $FE
-fx_v2t: .byte 0,   0,    18,  70,  0,   30,   40,   0,   10,   60,   0,   0,   24
-fx_v2f: .byte 0,   0,    230, 250, 0,   130,  140,  0,   200,  64,   0,   0,   220
-fx_v2d: .byte 0,   0,    $F8, $FE, 0,   3,    2,    0,   $F6,  2,    0,   0,   $FA
-fx_v2n: .byte 0,   0,    $40, $40, 0,   $20,  $40,  0,   $40,  $20,  0,   0,   $40
+;            shot rshot boom dead exit bonus spark life laser alarm item tick blast mg
+fx_v1t: .byte 5,   7,    0,   45,  16,  30,   40,   20,  14,   60,   12,  2,   10,   2
+fx_v1f: .byte 218, 150,  0,   140, 40,  120,  20,   100, 228,  60,   140, 200, 60,   170
+fx_v1d: .byte $E8, $F4,  0,   $FD, 11,  3,    1,    6,   $F2,  2,    7,   0,   $FE,  $E0
+fx_v2t: .byte 0,   0,    18,  70,  0,   30,   40,   0,   10,   60,   0,   0,   24,   3
+fx_v2f: .byte 0,   0,    230, 250, 0,   130,  140,  0,   200,  64,   0,   0,   220,  226
+fx_v2d: .byte 0,   0,    $F8, $FE, 0,   3,    2,    0,   $F6,  2,    0,   0,   $FA,  $F0
+fx_v2n: .byte 0,   0,    $40, $40, 0,   $20,  $40,  0,   $40,  $20,  0,   0,   $40,  $40
 
 ; sfx_run: once per TV frame.  Voice values $300 + f
 ; (f = 111861 / (1024 - v): f 0..230 -> 437..4300 Hz)
@@ -5022,8 +5339,12 @@ sfx_run:
         ora s2_n
         tax
 @out:   txa
+        beq :++
+        ldy st_on
         beq :+
-        ora sfx_vol
+        ora #3                  ; (a footstep)
+        bne :++
+:       ora sfx_vol
 :       sta TED_SND
         rts
 
@@ -5595,6 +5916,7 @@ wrow_hi:
         .include "unpack.s"
 .endif
         .include "sid.s"        ; (its own segments: SIDHI at $A000)
+        .include "figures.s"    ; (SIDHI, BSS)
 .segment "CODE"
 VOCAB:
         .incbin "vocab.bin"
@@ -5733,10 +6055,15 @@ r_y:        .res MAXR
 r_t:        .res MAXR
 r_cool:     .res MAXR
 r_k:        .res MAXR           ; its kind (0..NKIND-1: rk_* in vz_data.inc)
+mg:         .res 1              ; machine gun shots (BCD, 2 digits), hundreds
+mg_h:       .res 1
+weapon:     .res 1              ; 1: the machine gun first, 0: the laser
+.segment "SIDBSS"
 pb_on:      .res MAXPB
 pb_x:       .res MAXPB
 pb_y:       .res MAXPB
 pb_d:       .res MAXPB
+.segment "BSS"
 rb_on:      .res MAXRB
 rb_x:       .res MAXRB
 rb_y:       .res MAXRB

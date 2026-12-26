@@ -10,6 +10,7 @@
 #    96..100  terminal (2 chars), power-ups: bonus, laser, extra life
 #    128..143 quarter blocks (title logo; the full block on the map)
 #    144..175 robot portrait (title), left and mirrored
+#    176..    version and year, cut into the logo
 #  Speech: the robot vocabulary (words/vocab.prg) is included
 #  in the program; word table, names (subtitles), sentence templates.
 #  Music: the Greek traditional "Mandalena" in two versions (synth and
@@ -362,13 +363,21 @@ ITIME = glyph(["#######.",                  # the time capsule: an hourglass,
                ".#####..",
                "#######.",
                "........"])
-# the power-ups CH_IBON..CH_ITIME one after the other (player_step: a
+IGUN = glyph(["........",                   # the machine gun: barrel, magazine
+              "..#.....",
+              "########",
+              "#######.",
+              "##.##...",
+              "#...##..",
+              "....##..",
+              "........"])
+# the power-ups CH_IBON..CH_IGUN one after the other (player_step: a
 # power-up is taken), then the robots (CH_ROBOT + kind)
 CH = dict(CH_PR0=80, CH_PR1=81, CH_PL0=82, CH_PL1=83, CH_PD0=84, CH_PD1=85,
           CH_SPARK=87, CH_PBH=88, CH_PBV=89, CH_RB=90,
           CH_EX0=91, CH_EX1=92, CH_EX2=93, CH_LZH=94, CH_LZV=95,
           CH_TERM0=96, CH_TERM1=97, CH_IBON=98, CH_ILAS=99, CH_ILIFE=100,
-          CH_IMAP=101, CH_IEMP=102, CH_ISHLD=103, CH_ITIME=104,
+          CH_IMAP=101, CH_IEMP=102, CH_ISHLD=103, CH_ITIME=104, CH_IGUN=105,
           CH_ROBOT=108, CH_QB=128, CH_PORT=144, CH_PORTM=160)   # robots 108..111
 put_char(CH["CH_LZH"], LZH)
 put_char(CH["CH_LZV"], LZV)
@@ -381,6 +390,7 @@ put_char(CH["CH_IMAP"], IMAP)
 put_char(CH["CH_IEMP"], IEMP)
 put_char(CH["CH_ISHLD"], ISHLD)
 put_char(CH["CH_ITIME"], ITIME)
+put_char(CH["CH_IGUN"], IGUN)
 put_char(CH["CH_PR0"], P_R0)
 put_char(CH["CH_PR1"], P_R1)
 put_char(CH["CH_PL0"], mirror(P_R0))
@@ -521,6 +531,39 @@ for cy in range(LOGO_ROWS):
         q = (fat[2 * cy][2 * cx] | fat[2 * cy][2 * cx + 1] << 1 |
              fat[2 * cy + 1][2 * cx] << 2 | fat[2 * cy + 1][2 * cx + 1] << 3)
         logo_map.append(CH["CH_QB"] + q if q else 32)
+
+# the version and the year, small, cut out of the bottom bars of the Z and the E
+# beside it, at the right (one char row, 40 x 8 pixels each): the chars there become own chars, the
+# logo's block with the letters' pixels dark
+VERSION, YEAR = "V1.1", "2026"
+TINY = {                                # 6 pixels high
+    "V": ["#...#", "#...#", "#...#", ".#.#.", ".#.#.", "..#.."],
+    ".": [".", ".", ".", ".", ".", "#"],
+    "0": [".###.", "#...#", "#...#", "#...#", "#...#", ".###."],
+    "1": [".#.", "##.", ".#.", ".#.", ".#.", "###"],
+    "2": [".###.", "#...#", "...#.", "..#..", ".#...", "#####"],
+    "6": [".###.", "#....", "####.", "#...#", "#...#", ".###."],
+}
+BAR_Y, BAR_W = 12, 10                    # the bar in the letter (fat pixels)
+CH_VER = CH["CH_PORTM"] + 16
+ver_chars = 0
+for text, i in ((VERSION, 2), (YEAR, 3)):
+    assert WORD[i] in "ZE" and BAR_Y % 2 == 0
+    rows = [".".join(TINY[c][y] for c in text) for y in range(6)]
+    left = (x0 + i * (LW + GAP)) * 4 + BAR_W * 4 - len(rows[0]) - 2
+    for cx in range(left // 8, (left + len(rows[0]) - 1) // 8 + 1):
+        m = BAR_Y // 2 * 40 + cx
+        g = list(cs[logo_map[m] * 8:logo_map[m] * 8 + 8])
+        for y in range(6):
+            for x, c in enumerate(rows[y]):
+                if c == "#" and (left + x) // 8 == cx:
+                    bit = 0x80 >> (left + x) % 8
+                    assert g[y + 1] & bit, "the text is wider than the bar"
+                    g[y + 1] &= ~bit
+        put_char(CH_VER + ver_chars, g)
+        logo_map[m] = CH_VER + ver_chars
+        ver_chars += 1
+assert CH_VER + ver_chars <= 256
 
 # ---------------------------------------------------------------------- vocabulary
 if PACKED:      # its words are in the order of the alphabet: wm_map (format: unpack.s)
@@ -1313,11 +1356,13 @@ TEXTS = {
     "t_bemp": "EMP",
     "t_bshld": "SHIELD",
     "t_btime": "TIME",
+    "t_bgun": "GUN",
     "t_b5": "THE LASER BURNS HOLES IN WALLS",
     "t_b7": "THE MAP POWER-UP SHOWS ALL ROOMS",
     "t_b8": "EMP FREEZES THE ROBOTS OF A ROOM",
     "t_b9": "THE SHIELD TAKES ONE HIT FOR YOU",
     "t_b10": "TIME: 20 SECONDS MORE TO ESCAPE",
+    "t_b11": "MACHINE GUN: 100 SHOTS, HOLD FIRE",
     "t_b6": "[M] THE MAP OF THE BASE",
     # the map
     "t_mfind": "BASE MAP - FIND THE TERMINAL",
@@ -1337,6 +1382,7 @@ TEXTS = {
     "t_iemp": " EMP: THE ROBOTS ARE FROZEN ",
     "t_ishld": " SHIELD: IT TAKES ONE HIT ",
     "t_itime": " TIME CAPSULE: +20 SECONDS ",
+    "t_igun": " MACHINE GUN: 100 SHOTS ",
     "t_shlost": " THE SHIELD TOOK THE HIT ",
 }
 
@@ -1411,7 +1457,10 @@ def emit(name, data):
 for k, v in CH.items():
     L.append("%s = %d" % (k, v))
 L.append("CH_WALL = %d" % CH_WALL)
-emit("charset", cs)
+emit("charset", cs[:512])               # the bold font; the rest: loaded to its place
+L.append('.segment "CHARHI"')
+emit("charset_hi", cs[512:])
+L.append('.segment "CODE"')
 emit("font_thin", FONT_THIN)            # the thin font (chars 0..63)
 emit("glow_tab", GLOW_TAB)
 # the robots: 32 bytes a frame (the 4 kinds, CH_ROBOT..), 8 frames

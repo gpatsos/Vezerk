@@ -90,11 +90,15 @@ class Sim:
             k = ((u[0] << 8 | u[1]) - 4) // 2
             o = [u[4 + 2 * i] << 8 | u[5 + 2 * i] for i in range(k)] + [len(u)]
             self.words = [u[o[j] + 1:o[j + 1]] for j in raw[self.L["wm_map"]:self.L["wm_map"] + k]]
-        hi_len = 0
-        for hp in glob.glob(os.path.join(B, "hi_A000.bin")):    # the SID music
+        hi_len = ini_len = 0
+        for hp in glob.glob(os.path.join(B, "hi_*.bin")):   # the SID music, figures
             h = open(hp, "rb").read()
-            raw[0xA000:0xA000 + len(h)] = list(h)
-            hi_len = len(h)
+            a = int(os.path.basename(hp)[3:7], 16)
+            raw[a:a + len(h)] = list(h)
+            if a == 0xA000:
+                hi_len = len(h)
+            if a == 0xC800:                 # (fig_init, runs once)
+                ini_len = len(h)
         vp = os.path.join(B, "vz_voice.prg")             # VZ VOICE (VZ LOGO loads it)
         if voice and os.path.exists(vp):
             v = open(vp, "rb").read()
@@ -104,6 +108,7 @@ class Sim:
         self.wait = self.L["frame_wait"] + 2
         self.code = (0x1001, 0x1001 + len(d))
         self.hi = (0xA000, 0xA000 + hi_len)     # the SID music (sid.s)
+        self.init = (0xC800, 0xC800 + ini_len)
         self.frames = 0
         self.in_irq = False
         self.waited = False
@@ -243,7 +248,8 @@ class Sim:
                 continue
             op = raw[pc]
             if op == 0x00 or not (self.code[0] <= pc < self.code[1]
-                                  or self.hi[0] <= pc < self.hi[1]):
+                                  or self.hi[0] <= pc < self.hi[1]
+                                  or self.init[0] <= pc < self.init[1]):
                 raise SystemExit("CRASH: pc=$%04X op=$%02X after %d frames" % (pc, op, self.frames))
             if pc == self.wait and not self.in_irq:
                 self.waited = False
@@ -284,14 +290,24 @@ class Sim:
         raw = self.raw
         im = Image.new("RGB", (320, 200))
         px = im.load()
+        mat = (raw[0xFF14] & 0xF8) << 8         # what the TED shows
+        cset = (raw[0xFF13] & 0xF8) << 8
+        mc = raw[0xFF07] & 0x10
+        shared = [(0, 0, 0), pal[raw[0xFF16] & 0x7F], pal[raw[0xFF17] & 0x7F]]
         for cy in range(25):
             for cx in range(40):
-                c = raw[0x0C00 + cy * 40 + cx]
-                fg = pal[raw[0x0800 + cy * 40 + cx] & 0x7F]
+                c = raw[mat + 0x400 + cy * 40 + cx]
+                at = raw[mat + cy * 40 + cx]
+                multi = mc and at & 8
+                fg = pal[at & (0x77 if mc else 0x7F)]
                 for y in range(8):
-                    b = raw[0xC000 + c * 8 + y]
+                    b = raw[cset + c * 8 + y]
                     for x in range(8):
-                        px[cx * 8 + x, cy * 8 + y] = fg if b & (0x80 >> x) else (0, 0, 0)
+                        if multi:
+                            q = b >> (6 - (x & 6)) & 3
+                            px[cx * 8 + x, cy * 8 + y] = fg if q == 3 else shared[q]
+                        else:
+                            px[cx * 8 + x, cy * 8 + y] = fg if b & (0x80 >> x) else (0, 0, 0)
         im = im.resize((640, 400), Image.NEAREST)
         if path is None:
             return im
