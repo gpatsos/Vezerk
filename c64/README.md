@@ -92,9 +92,8 @@ the spark comes for you.
 
 ## Building
 
-You need the whole project, not only this folder: levels, texts and tunes
-come from version 1.0 of the Plus/4 game (`original/`), the loading picture and
-the packer from the folder above. Install [cc65](https://cc65.github.io/), VICE 3.x (`c1541`) and Python 3
+You need the whole project, not only this folder: the loading picture and
+the packer come from the folder above. Levels, texts and tunes are in `data/`. Install [cc65](https://cc65.github.io/), VICE 3.x (`c1541`) and Python 3
 with Pillow and py65 (`pip install pillow py65`), then:
 
 ```
@@ -114,6 +113,7 @@ It writes `build\vezerk64.d64`.
 | `speech64.s`, `queue.s` | the speech driver and the sentences |
 | `logo64.s`, `fast64.s`, `depack64.s` | the loading screen, the fast loader and the unpacker |
 | `gen_game.py` | takes over the data of the Plus/4 version, draws the sprites |
+| `data/` | levels, texts and tunes, made by the Plus/4 version |
 | `words/vice_slow.prg` | the 30 robot words |
 | `tools/` | the packer, the disk layout, the simulator and the tests |
 

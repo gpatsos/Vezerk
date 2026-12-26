@@ -10,8 +10,7 @@ the ROM words. As far as we know, these may be the first new words made
 for the T6721A since 1984 (December 2026), and VEZERK the first game
 made exclusively for the Commodore 364.
 
-This page is about version 1.1. Version 1.0 and its source are in
-[`original/`](../original).
+This page is about version 1.1.
 
 **Disk:** `build\vezerk.d64`. Attach it in YAPE 1.2.1 in V364 mode; it
 autostarts.
@@ -554,6 +553,3 @@ empties the queue.
 
 Important: the **first byte must be sent without asking**. If the driver
 waits for a data request first, the chip never starts.
-
-Version 1.0 can also be built with compressed words (`build.bat packed`, in
-[`original/`](../original)); in 1.1 the figures need that memory.

@@ -127,10 +127,8 @@ The 6502 unpacks all this and rebuilds the full frames. The T6721A only
 ever gets raw frames. A vocabulary can also bring its own codebook for
 voiced sounds: that is the second field in its header.
 
-In the normal game our words are not compressed. That costs memory, but
-every frame keeps its own filter values. Version 1.0's `build.bat packed` uses a
-compression of our own instead, see
-[Compressed words](../original/docs/TECHNICAL.md#compressed-words-buildbat-packed).
+In the game our words are not compressed. That costs memory, but
+every frame keeps its own filter values.
 
 ### Example: the start of "zero"
 

@@ -49,8 +49,6 @@ Magic Voice module.
 - A robot only gets you when it really touches you, to the pixel.
 - You hear your footsteps.
 
-The first version, 1.0, is kept in [`original/`](original).
-
 ## Features
 
 - **Robots that talk:** "INTRUDER ALERT", "HUMANOID DETECTED", "THE
@@ -183,7 +181,6 @@ the power-ups.
 | `tools/` | the simulator and the tests |
 | `docs/` | technical notes and screenshots |
 | `c64/` | the C64 version (its own [`build.bat`](c64/README.md#building)) |
-| `original/` | version 1.0 of the Plus/4 game, for reference; the C64 version takes its data from there |
 
 ### Tests
 
