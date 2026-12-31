@@ -3,11 +3,21 @@
 ;  robots, shots, the mission.  The figures are characters in the screen
 ;  memory as there, only empty ones: sprites.s draws them
 ; ----------------------------------------------------------------------
+; frame_wait: the next step; when the last one took too long: at once (up to 3
+; are made good, so the game keeps its pace: an NTSC frame is short)
 frame_wait:
-        lda ticks
+        lda fw_last
 :       cmp ticks
         beq :-
-        rts
+        inc fw_last
+        lda ticks
+        sec
+        sbc fw_last
+        cmp #4
+        bcc :+
+        lda ticks
+        sta fw_last
+:       rts
 
 ; random: 16-bit xorshift (7, 9, 8); A = new high byte (keeps X, Y)
 random:

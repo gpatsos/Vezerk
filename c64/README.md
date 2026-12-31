@@ -14,12 +14,22 @@
 
 ---
 
-This is the C64 version of [VEZERK](../README.md), the game for the
+Version 1.2 (2026). This is the C64 version of [VEZERK](../README.md), the game for the
 Commodore 364. The robots talk through the **Magic Voice** module, which has
 the same speech chip (Toshiba T6721A) as the 364. Without the module the game
 works too: the robots then only show their subtitles.
 
-New in this version:
+New in version 1.2:
+
+- it runs at the **same speed on PAL and NTSC** machines (on NTSC it was 20 % too
+  fast), and the title shows which one it is;
+- the title music has the right pitch on NTSC;
+- the game keeps its pace with many robots and the machine gun, too.
+
+The disk of version 1.1 is still in the
+[release 1.1](https://github.com/gpatsos/Vezerk/releases/tag/v1.1).
+
+What the C64 version has of its own:
 
 - hardware sprites, with more detailed robots and a more detailed you;
 - sound effects made for the SID;
@@ -41,8 +51,10 @@ New in this version:
 1. Get the disk image [`vezerk64_real.d64`](build/vezerk64_real.d64).
 2. Plug in the Magic Voice, then type `LOAD"*",8,1` and `RUN`.
 
-> **Tested on a real C64C (NTSC) with a real Magic Voice.** Not yet tested on a
-> real PAL C64, feedback is welcome.
+> **Version 1.1 was tested on a real C64C (NTSC) with a real Magic Voice.**
+> Version 1.2 has the same words and speech driver, but was only tested in VICE
+> (PAL and NTSC) and in a 6502 simulator so far. Neither was tested on a real
+> PAL C64. Feedback is welcome.
 >
 > The words are made
 > for the real speech chip. VICE's speech chip does not behave like the real

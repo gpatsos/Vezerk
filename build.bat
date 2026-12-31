@@ -1,5 +1,5 @@
 @echo off
-rem VEZERK v1.1 (Commodore 364 / Plus/4 + Magic Voice): build\vezerk.d64
+rem VEZERK v1.2 (Commodore 364 / Plus/4 + Magic Voice): build\vezerk.d64
 rem   VEZERK     boot (boot.bas): loads VZ LOGO
 rem   VZ LOGO    loading screen (tools\common\logo.s / logo.py),
 rem              loads VZ GAME (loadname.inc)

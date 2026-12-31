@@ -84,18 +84,9 @@ mus_start:
         sta mu_vtgt
         rts
 
-; mus_play: once per TV frame
+; mus_play: 50 times a second (ticks; NTSC: see irq)
 mus_play:
-        lda sp_ntsc             ; NTSC: 60 frames a second: 5 of 6
-        beq :+
-        inc mu_skp
-        lda mu_skp
-        cmp #6
-        bcc :+
-        lda #0
-        sta mu_skp
-        rts
-:       ldx #2
+        ldx #2
 @ev:    jsr s_chan
         dex
         bpl @ev
@@ -574,6 +565,7 @@ lfo_tab:    .byte 0, 1, 2, 1, 0, $FF, $FE, $FF
 s_voltab:   .byte 0, 3, 5, 7, 9, 11, 13, 15, 15
 
         .include "music.inc"    ; sf_lo/hi, i_*, the tunes
+SF_N = sf_hi - sf_lo
 
 .segment "BSS"
 mus_on:     .res 1              ; 1: music (no effects)
@@ -585,7 +577,7 @@ mu_vrate:   .res 1
 mu_vcnt:    .res 1
 mu_lfo:     .res 1
 mu_tease:   .res 1              ; the robot may speak: teaser n
-mu_skp:     .res 1
+six:        .res 1              ; NTSC: frames to the next one without a step
 mu_tmp:     .res 1
 mu_d:       .res 2
 s_plo:      .res 3              ; stream

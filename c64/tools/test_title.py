@@ -32,7 +32,6 @@ def check(what, cond):
 s = Sim()
 TEASE = [0]
 s.m.memory.subscribe_to_write([s.L["mu_tease"]], lambda a, v: TEASE.__setitem__(0, TEASE[0] + (v != 0)))
-FREQ = {s.v("sf_lo", i) | s.v("sf_hi", i) << 8 for i in range(72)}
 
 
 def key(lines, n=3):
@@ -51,6 +50,7 @@ def name():
 
 
 def play(frames):
+    FREQ = {s.v("sf_lo", i) | s.v("sf_hi", i) << 8 for i in range(72)}      # (sid_tune changes them on NTSC)
     r = dict(gate=[0] * 3, bad=[], vol=set(), cut=set(), pw=set(), ctl=[[], [], []], words=s.sp["words"], duck=[], tease=0)
     for _ in range(frames):
         s.run(1)
@@ -152,8 +152,9 @@ else:
     s.raw[s.L["sp_ntsc"]] = 1
     n0, calls = s.v("mu_lfo"), 60
     s.run(calls)
-    check("NTSC: %d of 60 frames" % ((s.v("mu_lfo") - n0) & 255), (s.v("mu_lfo") - n0) & 255 == 50)
-    s.raw[s.L["sp_ntsc"]] = 0
+    if os.environ.get("NTSC") != "1":           # (else c64sim counts steps, not frames)
+        check("NTSC: %d of 60 frames" % ((s.v("mu_lfo") - n0) & 255), (s.v("mu_lfo") - n0) & 255 == 50)
+        s.raw[s.L["sp_ntsc"]] = 0
     s.joy[0] = 0xEF
     s.run(3)
     s.joy[0] = 0xFF

@@ -89,7 +89,7 @@ class Sim:
 
     def r_line(self, a):
         if not self.in_irq:                             # sp_timer looks for the last line
-            self.raster = (self.raster + 1) % 312
+            self.raster = (self.raster + 1) % (263 if os.environ.get("NTSC") == "1" else 312)
         return self.raster & 0xFF
 
     def r_icr(self, a):
@@ -192,6 +192,8 @@ class Sim:
             sp["room"] = 24
         if sp["busy"] and self.word_ptr() >= sp["end"]:
             sp["busy"], sp["eos"] = False, True
+        # (NTSC: one frame in 6 is no step of the game: run counts the steps)
+        free = os.environ.get("NTSC") == "1" and self.v("sp_ntsc") and not self.v("six")
         self.irq()
         for _ in range(20):
             if self.v("ev_i") == self.v("ev_end"):
@@ -200,7 +202,7 @@ class Sim:
             self.irq()
         else:
             raise SystemExit("the sprite interrupts do not end")
-        self.frames += 1
+        self.frames += not free
 
     def run(self, n):
         """n TV frames"""

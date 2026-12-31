@@ -1,4 +1,4 @@
-r"""fps_vice.py [folder]: pictures a second of the new graphics, in VICE (xplus4, PAL:
+r"""fps_vice.py [folder]: pictures a second of the new graphics, in VICE (xplus4, PAL, or NTSC with NTSC=1:
 the TED takes its cycles from the CPU there, vzsim.py does not know that).
 folder: a build with -D FPS (fps_n counts the pictures).  VICE runs on an
 invisible desktop; memory is read and written through its monitor.
@@ -26,7 +26,7 @@ class PI(C.Structure):
     _fields_ = [("hp", W.HANDLE), ("ht", W.HANDLE), ("pid", W.DWORD), ("tid", W.DWORD)]
 
 
-cmd = [os.path.join(VICE, "bin", "xplus4.exe"), "-default", "+saveres", "+sound", "-warp", "-pal",
+cmd = [os.path.join(VICE, "bin", "xplus4.exe"), "-default", "+saveres", "+sound", "-warp", "-ntsc" if os.environ.get("NTSC") == "1" else "-pal",
        "-remotemonitor", "-remotemonitoraddress", "ip4://127.0.0.1:%d" % PORT,
        "-autostartprgmode", "1", "-autostart", os.path.join(B, "vz_game.prg")]
 k = C.WinDLL("kernel32", use_last_error=True)

@@ -78,6 +78,8 @@ laser_gun:
 .assert <SPRITES = 0, error, "laser_gun: SPRITES on a page"
 
 spr_build:
+        lda #0                  ; (late: a layout not shown yet is made anew)
+        sta spr_ready
         jsr laser_gun
         lda game
         cmp #G_PLAY

@@ -244,7 +244,7 @@ fig_frame:
         sec
         sbc #RAST_IRQ / 2
         bcs :+
-        adc #156                ; (PAL: 312 lines)
+        adc lin2                ; (PAL: 312 lines, NTSC 262)
 :       ldx f_i
         cpx #O_MAN
         bne :+
@@ -252,8 +252,12 @@ fig_frame:
         beq :+
         clc
         adc #26
-:       cmp #156 - 26
+:       cmp lin_max
         bcc @more
+        lda ntsc                ; NTSC: is the next frame a free one?
+        beq @rts
+        lda six
+        beq @more
         rts
 @done:  lda #0
         sta f_busy

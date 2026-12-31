@@ -288,6 +288,7 @@ start:
         and #$40
         ora #$88                ; 256 chars, 40 columns, hires
         sta TED_CR2
+        jsr tv_find
         lda #RAST_IRQ
         sta TED_RASTCMP
         lda #$02
@@ -310,6 +311,36 @@ start:
 
 nmi:    rti
 
+; tv_find: PAL or NTSC?  Only PAL goes on after raster line 261 (bit 6 of $FF07
+; says it too, but not in VICE)
+tv_find:
+        ldx #156                ; pairs of lines a frame
+        ldy #0
+:       lda $FF1C               ; from line 256 on
+        lsr a
+        bcs :-
+:       lda $FF1C
+        lsr a
+        bcc :-
+@l:     lda $FF1D
+        cmp #10
+        bcs @pal
+        lda $FF1C
+        lsr a
+        bcs @l
+        ldx #131
+        iny
+@pal:   sty ntsc
+        stx lin2
+        txa
+        sec
+        sbc #26
+        sta lin_max
+        lda #5
+        sta six
+        rts
+tv_end:
+
 ; ----------------------------------------------------------------------
 ;  irq: raster (once per TV frame): music or sound effects, speech
 ;  watchdog, border flash; the speech chip: feed it
@@ -325,7 +356,15 @@ irq:
         sta TED_IRQST
         and #$02
         beq @sp
-        inc ticks
+        lda ntsc                ; NTSC: 60 frames a second, the game and its
+        beq @step               ; music take 5 of 6; the speech goes on
+        dec six
+        bpl @step
+        lda #5
+        sta six
+        jsr sp_tick
+        jmp @sp
+@step:  inc ticks
         lda mus_on
         beq :+
         jsr music
@@ -978,6 +1017,12 @@ draw_title:
         bne :-
         jsr logo_colors
         PRINT t_tag, 9, TAG_Y, $63
+        lda ntsc                ; at its right end: PAL or NTSC
+        bne :+
+        PRINT t_pal, 36, TAG_Y, $43
+        jmp :++
+:       PRINT t_ntsc, 35, TAG_Y, $43
+:
         ldx #15                 ; robot portraits, 4 rows: char k = 4 * row + column
 @pr:    txa
         lsr a
@@ -1293,6 +1338,8 @@ title_music:
         jmp print_at
 @rts:   rts
 
+t_pal:      .byte 'P' & 31, 'A' & 31, 'L' & 31, $FF
+t_ntsc:     .byte 'N' & 31, 'T' & 31, 'S' & 31, 'C' & 31, $FF
 t_mus_tab:  .word t_mus0, t_mus1, t_mus2, t_mus3
 
 ; title_font: F switches the text font, bold or thin (font_sel; it stays
@@ -5925,6 +5972,10 @@ VOCAB_END:
 ; ======================================================================
 .segment "BSS"
 WMAP:       .res 1024           ; wall map, 40 x 25 (1 wall, 2 door)
+ntsc:       .res 1              ; 1 = NTSC (tv_find)
+six:        .res 1              ; ... 0: the next frame is no step of the game
+lin2:       .res 1              ; pairs of raster lines a frame, the last one
+lin_max:    .res 1              ; to begin a figure
 mz_w:       .res MZ_CELLS       ; room cells: walls east (bit 0), south (1)
 mz_in:      .res MZ_CELLS       ; flood fill: cell reached
 mz_used:    .res 8              ; post has a wall

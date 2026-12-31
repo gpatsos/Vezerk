@@ -117,6 +117,7 @@ ticks       = $14
 pcol        = $15
 wup         = $16               ; (2)
 wdn         = $18               ; (2)
+fw_last     = $1E               ; frame_wait
 
         .import __BSS_RUN__, __BSS_SIZE__
         .macpack longbranch
@@ -226,6 +227,7 @@ start:
         sta $D019
         sta $D01A
         jsr sp_timer            ; CIA 1 timer A: the speech, every 4 ms
+        jsr sid_tune
         lda #$11
         sta $DC0E
         lda #$81
@@ -285,6 +287,39 @@ start:
 
 nmi:    rti
 
+; sid_tune: NTSC: the SID's clock is 3.8 % faster: the notes' frequencies less
+; 1/32 and 1/256 (right to 3 cents)
+sid_tune:
+        lda sp_ntsc
+        beq @rts
+        ldx #SF_N - 1
+@n:     lda sf_lo,x
+        sta tmp
+        lda sf_hi,x
+        sta tmp+1
+        sta tmp+2
+        ldy #5
+:       lsr tmp+1
+        ror tmp
+        dey
+        bne :-
+        lda tmp
+        clc
+        adc tmp+2
+        sta tmp
+        bcc :+
+        inc tmp+1
+:       lda sf_lo,x
+        sec
+        sbc tmp
+        sta sf_lo,x
+        lda sf_hi,x
+        sbc tmp+1
+        sta sf_hi,x
+        dex
+        bpl @n
+@rts:   rts
+
 ; ----------------------------------------------------------------------
 ;  irq: raster: sprites; at the bottom of the screen also the frame count,
 ;  effects, border.  Timer: the speech chip is fed.  That takes a while, so
@@ -313,7 +348,14 @@ irq:
 :
 .endif
         jsr spr_top
-        inc ticks
+        lda sp_ntsc             ; NTSC: 60 frames a second, the game, its music
+        beq @step               ; and effects take 5 of 6
+        dec six
+        bpl @step
+        lda #5
+        sta six
+        bne @timer
+@step:  inc ticks
 .ifdef SFXBLOCK
         jsr sfx_run             ; (SPTEST: the simple way, to compare)
 .else

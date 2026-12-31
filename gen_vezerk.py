@@ -535,7 +535,7 @@ for cy in range(LOGO_ROWS):
 # the version and the year, small, cut out of the bottom bars of the Z and the E
 # beside it, at the right (one char row, 40 x 8 pixels each): the chars there become own chars, the
 # logo's block with the letters' pixels dark
-VERSION, YEAR = "V1.1", "2026"
+VERSION, YEAR = "V1.2", "2026"
 TINY = {                                # 6 pixels high
     "V": ["#...#", "#...#", "#...#", ".#.#.", ".#.#.", "..#.."],
     ".": [".", ".", ".", ".", ".", "#"],

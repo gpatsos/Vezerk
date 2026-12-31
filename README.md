@@ -4,7 +4,7 @@
 
 **A talking robot maze shooter for the Commodore 364**
 
-Version 1.1 (2026)
+Version 1.2 (2026)
 
 ![VEZERK title screen](docs/screenshots/title.png)
 
@@ -34,8 +34,29 @@ have been made for this speech chip (December 2026), and VEZERK the
 first game made for the Commodore 364.
 
 There is now also a **[version for the Commodore 64](c64/README.md)** with the
-Magic Voice module. It was tested on a real C64C (NTSC) with a real Magic Voice,
-but not yet on a real PAL C64: feedback is welcome.
+Magic Voice module. Its version 1.1 was tested on a real C64C (NTSC) with a real
+Magic Voice; version 1.2 not yet on real hardware: feedback is welcome.
+
+## New in version 1.2
+
+Both versions, Commodore 364 and C64:
+
+- **Right on PAL and NTSC:** the game finds out which kind of machine it runs
+  on, and the title screen shows it ("PAL" or "NTSC" at the right).
+- **The same speed on both:** on NTSC machines the game ran 20 % too fast.
+  Game, music and effects now keep the same pace everywhere.
+
+Commodore 364 / Plus/4:
+
+- The picture is no longer moved down on NTSC machines.
+- **New robot words,** made for the real speech chip, the same as on the C64.
+  In an emulator they need YAPE 1.4.1 or newer; older ones play them wrong.
+
+C64: the title music has the right pitch on NTSC, and the game keeps its pace
+with many robots and the machine gun, too.
+
+The disks of version 1.1 are still there:
+[release 1.1](https://github.com/gpatsos/Vezerk/releases/tag/v1.1).
 
 ## New in version 1.1
 
@@ -92,15 +113,15 @@ but not yet on a real PAL C64: feedback is welcome.
 1. Get the disk image `vezerk.d64` from the
    [latest release](https://github.com/gpatsos/Vezerk/releases/latest)
    (or [`build/vezerk.d64`](build/vezerk.d64) here).
-2. Start [YAPE](http://yape.plus4.net/) 1.2.1 and switch it to the
+2. Start [YAPE](http://yape.plus4.net/) 1.4.1 or newer and switch it to the
    **V364** machine (that one has the speech chip).
 3. Attach the disk. It starts on its own.
 
 Without the speech chip the robots are silent (the subtitles still
 show).
 
-Version 1.1 was tested in YAPE and in VICE, version 1.0 also on a real
-Plus/4. We recommend YAPE: it is the emulator with the V364 speech chip. With its SID card switched
+Version 1.2 was tested in VICE (PAL and NTSC) and in a 6502 simulator, version
+1.1 also in YAPE, version 1.0 also on a real Plus/4. We recommend YAPE: it is the emulator with the V364 speech chip. With its SID card switched
 on (at `$FD40`) you also hear the SID versions of the title music.
 
 ### Controls

@@ -89,7 +89,9 @@ up_done:
         and #$07
         ora #>LUMA
         sta TED_VMAT
-        lda #$08                ; hires, 40 columns
+        lda TED_CR2             ; hires, 40 columns; PAL / NTSC (bit 6) as it is
+        and #$40
+        ora #$08
         sta TED_CR2
         lda #$3B                ; bitmap, screen on, 25 rows
         sta TED_CR1

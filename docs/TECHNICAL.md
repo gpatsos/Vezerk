@@ -10,9 +10,9 @@ the ROM words. As far as we know, these may be the first new words made
 for the T6721A since 1984 (December 2026), and VEZERK the first game
 made exclusively for the Commodore 364.
 
-This page is about version 1.1.
+This page is about version 1.2.
 
-**Disk:** `build\vezerk.d64`. Attach it in YAPE 1.2.1 in V364 mode; it
+**Disk:** `build\vezerk.d64`. Attach it in YAPE 1.4.1 or newer in V364 mode; it
 autostarts.
 
 ## The game
@@ -355,7 +355,7 @@ Steps:
    into `build\vezerk.prg` ($1001, SYS 4109) and the parts above `$8000`,
    `build\hi_*.bin` (named by their address).
 3. `tools\common\logo.py` / `logo.s` build the loading screen `VZ LOGO`.
-4. `tools\common\pack.py` makes the packed `VZ GAME` (37.5 KB to 23.7 KB) and
+4. `tools\common\pack.py` makes the packed `VZ GAME` (37.4 KB to 24.2 KB) and
    checks it in py65.
 5. `petcat` builds the boot program and `c1541` the disk.
 
@@ -485,11 +485,11 @@ the raster IRQ, keyboard, joysticks and speech chip. Screen pictures go to
 | Address | Use |
 | :--- | :--- |
 | `$0800` / `$0C00` | attributes / screen: the title and the texts; in a room the game's hidden screen (who is where) |
-| `$1001`-`$7AC9` | program, data, vocabulary (8.4 KB), TED music (2.3 KB) |
+| `$1001`-`$7A65` | program, data, vocabulary (8.0 KB), TED music (2.3 KB) |
 | `$8000`-`$8987` | HIBSS: the map of the base (doors, robots left, items, distances, rooms seen), and the room under the map screen |
-| `$8988`-`$947F` | BSS: wall map, room cells, variables, music player (cleared at the start) |
+| `$8988`-`$9483` | BSS: wall map, room cells, variables, music player (cleared at the start) |
 | `$9590`-`$9A97` | FIGDAT: the figures' pictures (`gen_fig.py`) |
-| `$A000`-`$BF86` | the SID music (`sid.s`), `blast_out`, then their variables |
+| `$A000`-`$BF92` | the SID music (`sid.s`), `blast_out`, then their variables |
 | `$C000` | charset, 256 characters (ROM off for good, own IRQ at `$FFFE`) |
 | `$C800` / `$CC00` | screen A of the rooms (at the start: `fig_init`) |
 | `$D000` / `$D800` | the charsets of screens A and B |
@@ -510,6 +510,26 @@ the game is unpacked, the depacker's stream lies there. The start code clears
 BSS in whole pages. HIBSS is not cleared: `gen_map` fills the map tables for
 each new base, and the map screen saves the room before it reads it back.
 Free: about 1.3 KB below `$8000`.
+
+## PAL and NTSC
+
+- **Finding out** (`tv_find` in `vezerk.s`): the start code watches the raster
+  line; only PAL gets past line 261. Bit 6 of `$FF07` says it on a real TED, but
+  VICE 3.6.1 leaves it at 0. The result is in `ntsc`; the title shows it.
+- **`$FF07`** is never written with a fixed bit 6: that would force PAL's 312
+  lines on an NTSC machine, and the picture moves down.
+- **Pace:** the game counts 50 steps a second. NTSC has 60 frames, so one frame
+  in six is no step (`six`): game, music and effects wait, only the
+  speech chip gets its data. `fig_frame` uses that frame to go on drawing.
+- **Raster limits** of the drawing are variables (`lin2`, `lin_max`), as the
+  NTSC frame has 262 lines.
+- **Music:** the TED versions sound about 16 cents higher on NTSC, all notes
+  alike.
+- **C64 version:** the same 5 of 6 frames. The main loop makes good up to 3 late
+  steps (`frame_wait`), as an NTSC frame is shorter. The SID's clock is 3.8 %
+  faster there: `sid_tune` corrects the note table at the start.
+- **Tests:** set the environment variable `NTSC=1`, and the simulators
+  and `tools\fps_vice.py` run as NTSC machines.
 
 ## The figures (`figures.s`, `gen_fig.py`)
 

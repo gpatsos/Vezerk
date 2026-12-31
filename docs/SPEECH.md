@@ -324,9 +324,12 @@ described in the [technical notes](TECHNICAL.md#speech-driver-speechs).
 - The format was checked against the Magic Voice ROM: its original driver
   ran in a 6502 emulator, and all 235 built-in words decode cleanly to
   their end code.
-- The new words were tested in [YAPE](http://yape.plus4.net/) 1.2.1 in
-  V364 mode. A speech recognizer understood 18 of the 30 robot words.
-- The words in `vocab.prg` have **not been played on a real T6721A yet**. What this
-  page says about the behaviour of the chip was seen in YAPE, and the
-  sound is tuned to YAPE. If you have a real V364 or a Magic Voice, we
-  would love to hear how they sound there.
+- The first words (up to version 1.1 of the 364 game) were tested in
+  [YAPE](http://yape.plus4.net/) 1.2.1 in V364 mode. A speech recognizer
+  understood 18 of the 30 robot words.
+- Since version 1.2 `vocab.prg` has the words of the C64 version
+  (`c64/words/real_clean.prg`, put in order by `words/from_real.py`). They were
+  made for the **real T6721A** and played on a real Magic Voice in a C64C.
+  YAPE 1.4.1 and newer play them right too; YAPE 1.2.1 does not.
+- They have not been played on a real V364 yet. If you have one, we would love
+  to hear how they sound there.

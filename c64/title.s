@@ -5,6 +5,9 @@ LOGO_Y      = 1
 TAG_Y       = LOGO_Y + LOGO_ROWS + 1
 MENU_Y      = TAG_Y + 3
 
+t_pal:  .byte 'P' & 31, 'A' & 31, 'L' & 31, $FF
+t_ntsc: .byte 'N' & 31, 'T' & 31, 'S' & 31, 'C' & 31, $FF
+
 title:
         ldx #$FF
         txs
@@ -71,6 +74,12 @@ draw_title:
         cpx #LOGO_ROWS * 20
         bne :-
         PRINT t_tag, t_tag_X, TAG_Y, 3
+        lda sp_ntsc             ; at the right end: PAL or NTSC
+        bne :+
+        PRINT t_pal, 36, TAG_Y, 12
+        jmp :++
+:       PRINT t_ntsc, 35, TAG_Y, 12
+:
         ldx #15                 ; robot portraits, 4 rows: char k = 4 * row + column
 @pr:    txa
         lsr a

@@ -73,6 +73,10 @@ class Sim:
         mem.subscribe_to_read([0xFF08], lambda a: self.st["latch"])
         mem.subscribe_to_read([0xFF09], lambda a: self.st["irq"])
         mem.subscribe_to_write([0xFF09], self.w_irqst)
+        # tv_find looks at the raster lines: NTSC=1 in the environment: 262, else 312
+        tv = lambda: self.L["tv_find"] <= self.m.pc < self.L["tv_end"]
+        mem.subscribe_to_read([0xFF1C], lambda a: self.m.processorCycles // 400 & 1 if tv() else None)
+        mem.subscribe_to_read([0xFF1D], lambda a: (0 if os.environ.get("NTSC") == "1" else 40) if tv() else None)
         mem.subscribe_to_write([0xFD20], self.w_spcmd)
         mem.subscribe_to_write([0xFD21], self.w_spstat)
         mem.subscribe_to_read([0xFD21], self.r_spstat)
@@ -242,9 +246,11 @@ class Sim:
                 self.waited = True      # once per wait: then cmp ticks runs
                 self.st["irq"] = 0x82
                 self.sp_frame()
+                # (NTSC: one frame in 6 is no step of the game: n counts the steps)
+                free = os.environ.get("NTSC") == "1" and self.v("ntsc") and not self.v("six")
                 self.irq()
                 self.in_irq = True
-                self.frames += 1
+                self.frames += not free
                 continue
             op = raw[pc]
             if op == 0x00 or not (self.code[0] <= pc < self.code[1]
