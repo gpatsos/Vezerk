@@ -34,7 +34,8 @@ have been made for this speech chip (December 2026), and VEZERK the
 first game made for the Commodore 364.
 
 There is now also a **[version for the Commodore 64](c64/README.md)** with the
-Magic Voice module.
+Magic Voice module. It was tested on a real C64C (NTSC) with a real Magic Voice,
+but not yet on a real PAL C64: feedback is welcome.
 
 ## New in version 1.1
 

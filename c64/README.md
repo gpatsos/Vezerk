@@ -41,7 +41,10 @@ New in this version:
 1. Get the disk image [`vezerk64_real.d64`](build/vezerk64_real.d64).
 2. Plug in the Magic Voice, then type `LOAD"*",8,1` and `RUN`.
 
-> **Tested on a real C64C (NTSC) with a real Magic Voice.** The words are made
+> **Tested on a real C64C (NTSC) with a real Magic Voice.** Not yet tested on a
+> real PAL C64, feedback is welcome.
+>
+> The words are made
 > for the real speech chip. VICE's speech chip does not behave like the real
 > one: there the speech of this disk sounds wrong. For VICE, build the disk
 > with its own words: see [Building](#building).
