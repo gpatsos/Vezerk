@@ -1,4 +1,3 @@
-# everything in build/ is made by build.bat, except the disks to play
+# everything in build/ is made by build.bat, except the disk to play
 build/*
-!build/vezerk64.d64
 !build/vezerk64_real.d64

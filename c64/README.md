@@ -8,9 +8,7 @@
 
 *Break into the robot base. Steal the data. Get out before it blows up.*
 
-**Real C64 with a real Magic Voice: [vezerk64_real.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64_real.d64)**
-
-**VICE: [vezerk64.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64.d64)**
+**[Download vezerk64_real.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64_real.d64)**
 
 </div>
 
@@ -40,28 +38,13 @@ New in this version:
 
 ## Start
 
-There are two disks. The game is the same, the speech is not:
+1. Get the disk image [`vezerk64_real.d64`](build/vezerk64_real.d64).
+2. Plug in the Magic Voice, then type `LOAD"*",8,1` and `RUN`.
 
-| Disk | For |
-| :--- | :--- |
-| [`vezerk64_real.d64`](build/vezerk64_real.d64) | a real C64 with a real Magic Voice |
-| [`vezerk64.d64`](build/vezerk64.d64) | the VICE emulator |
-
-**On a real C64:** plug in the Magic Voice, then `LOAD"*",8,1` and `RUN`.
-
-**In VICE:**
-
-1. Get the disk image [`vezerk64.d64`](build/vezerk64.d64).
-2. In [VICE](https://vice-emu.sourceforge.io/) (x64sc), switch on the Magic
-   Voice cartridge. It needs the ROM image of the module, which is not
-   included here.
-3. Attach the disk, type `LOAD"*",8,1` and then `RUN`. Please type it by
-   hand: VICE's autostart does not work with the module.
-
-> **Please take the right disk.** VICE's speech chip does not behave like the
-> real one, so each disk has its own words: on the wrong side the speech is
-> garbled. `vezerk64_real.d64` was tested on a real C64C (NTSC) with a real
-> Magic Voice, `vezerk64.d64` in VICE 3.11 (PAL and NTSC).
+> **Tested on a real C64C (NTSC) with a real Magic Voice.** The words are made
+> for the real speech chip. VICE's speech chip does not behave like the real
+> one: there the speech of this disk sounds wrong. For VICE, build the disk
+> with its own words: see [Building](#building).
 
 ## Controls
 
@@ -112,11 +95,14 @@ with Pillow and py65 (`pip install pillow py65`), then:
 ```
 set CC65=C:\path\to\cc65
 set VICE=C:\path\to\GTK3VICE-3.11-win64
-build.bat
+build_real.bat
 ```
 
-It writes `build\vezerk64.d64`. `build_real.bat` writes the disk for the real
-module, `build\vezerk64_real.d64`.
+It writes `build\vezerk64_real.d64`, the disk for the real module. `build.bat`
+writes `build\vezerk64.d64` with the words for VICE 3.11. In VICE (x64sc) switch
+on the Magic Voice cartridge (it needs the ROM image of the module, which is not
+included here) and type `LOAD"*",8,1` and `RUN` by hand: autostart does not work
+with the module.
 
 | File | What is in it |
 | :--- | :--- |
@@ -139,7 +125,7 @@ the game are laid out for the loader.
 ### Tests
 
 The tests play the game in a 6502 simulator (`tools/c64sim.py`, on py65). Build
-the game first.
+the game with `build.bat` first.
 
 ```
 python tools\test_mission.py walk build\test 4660
