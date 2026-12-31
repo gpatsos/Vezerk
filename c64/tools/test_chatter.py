@@ -37,3 +37,5 @@ for f in range(4500):
         q += 1
 print("game %d, robots %d, pauses (s): %s" % (
     s.v("game"), s.v("robots_left"), " ".join("%.1f" % g for g in gaps)))
+if s.by_nmi:
+    print("%d NMIs, %d words" % (s.nmis, s.sp["words"]))

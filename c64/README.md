@@ -8,7 +8,9 @@
 
 *Break into the robot base. Steal the data. Get out before it blows up.*
 
-**[Download vezerk64.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64.d64)**
+**Real C64 with a real Magic Voice: [vezerk64_real.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64_real.d64)**
+
+**VICE: [vezerk64.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64.d64)**
 
 </div>
 
@@ -38,6 +40,17 @@ New in this version:
 
 ## Start
 
+There are two disks. The game is the same, the speech is not:
+
+| Disk | For |
+| :--- | :--- |
+| [`vezerk64_real.d64`](build/vezerk64_real.d64) | a real C64 with a real Magic Voice |
+| [`vezerk64.d64`](build/vezerk64.d64) | the VICE emulator |
+
+**On a real C64:** plug in the Magic Voice, then `LOAD"*",8,1` and `RUN`.
+
+**In VICE:**
+
 1. Get the disk image [`vezerk64.d64`](build/vezerk64.d64).
 2. In [VICE](https://vice-emu.sourceforge.io/) (x64sc), switch on the Magic
    Voice cartridge. It needs the ROM image of the module, which is not
@@ -45,9 +58,10 @@ New in this version:
 3. Attach the disk, type `LOAD"*",8,1` and then `RUN`. Please type it by
    hand: VICE's autostart does not work with the module.
 
-> **This disk is for VICE 3.11** (PAL and NTSC). The words are tuned to VICE's
-> speech chip: **on a real C64 with a real Magic Voice the speech is garbled.**
-> A version for the real module is being tested.
+> **Please take the right disk.** VICE's speech chip does not behave like the
+> real one, so each disk has its own words: on the wrong side the speech is
+> garbled. `vezerk64_real.d64` was tested on a real C64C (NTSC) with a real
+> Magic Voice, `vezerk64.d64` in VICE 3.11 (PAL and NTSC).
 
 ## Controls
 
@@ -101,7 +115,8 @@ set VICE=C:\path\to\GTK3VICE-3.11-win64
 build.bat
 ```
 
-It writes `build\vezerk64.d64`.
+It writes `build\vezerk64.d64`. `build_real.bat` writes the disk for the real
+module, `build\vezerk64_real.d64`.
 
 | File | What is in it |
 | :--- | :--- |
@@ -113,7 +128,8 @@ It writes `build\vezerk64.d64`.
 | `logo64.s`, `fast64.s`, `depack64.s` | the loading screen, the fast loader and the unpacker |
 | `gen_game.py` | takes over the data of the Plus/4 version, draws the sprites |
 | `data/` | levels, texts and tunes, made by the Plus/4 version |
-| `words/vice_slow.prg` | the 30 robot words |
+| `words/vice_slow.prg` | the 30 robot words for VICE |
+| `words/real_clean.prg` | the 30 robot words for a real Magic Voice |
 | `tools/` | the packer, the disk layout, the simulator and the tests |
 
 The fast loader is for the 1541, 1570 and 1571; from other drives the game

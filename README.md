@@ -13,7 +13,8 @@ Version 1.1 (2026)
 | Version | Download | |
 | :--- | :--- | :--- |
 | **Commodore 364 / Plus/4** | [vezerk.d64](https://github.com/gpatsos/Vezerk/raw/main/build/vezerk.d64) | this page |
-| **Commodore 64 + Magic Voice** | [vezerk64.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64.d64) | [the C64 page](c64/README.md) |
+| **Commodore 64 + Magic Voice** (real machine) | [vezerk64_real.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64_real.d64) | [the C64 page](c64/README.md) |
+| **Commodore 64 + Magic Voice** (VICE) | [vezerk64.d64](https://github.com/gpatsos/Vezerk/raw/main/c64/build/vezerk64.d64) | [the C64 page](c64/README.md) |
 
 </div>
 

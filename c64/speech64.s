@@ -76,6 +76,72 @@ sp_init:
 @no:    clc
         rts
 
+.ifdef SP_NMI
+; ----------------------------------------------------------------------
+;  As the module's ROM feeds a real chip (sp_nmi <> 0): the chip takes the bits
+;  in its own time and does not wait, so each free place in the FIFO makes an
+;  NMI and is filled at once.  sp_nmi_irq = the NMI routine (A, X, Y not saved)
+; ----------------------------------------------------------------------
+sp_nmi_start:                   ; (the commands are written)
+        ldx #33
+        jsr sp_fill             ; the first nibble without asking
+        lda #1                  ; START
+        jsr sp_cmd
+        lda #0
+        sta MV_LATCH
+        lda MV_AIR
+        lda sp_cmds+8           ; the port as the ROM leaves it
+        and #$0F
+        ora #$30
+        sta MV_CMD
+        lda #1
+        sta sp_busy
+        lda #$0C                ; NMIs: room in the FIFO, end of speech
+        sta MV_MASK
+        rts
+sp_nmi_irq:
+        pha
+        txa
+        pha
+        tya
+        pha
+        cld
+        lda MV_MASK
+        beq @out
+        lda #0
+        sta MV_MASK
+        lda MV_AIR
+        and #$0C
+        cmp #$08
+        bne @end                ; the word has ended
+        lda sp_busy
+        beq @out
+        ldx #33
+        jsr sp_fill
+        lda #$0C
+        sta MV_MASK
+        bne @out
+@end:   jsr sp_stop
+@out:   pla
+        tay
+        pla
+        tax
+        pla
+        rti
+; a nibble, then more while there is room (X - 1 at most)
+sp_fill:
+        jsr sp_nib
+        dex
+        beq :+
+        lda MV_DATA
+        bpl :+
+        lda #$F7                ; (only now, as the ROM does it)
+        sta MV_LATCH
+        bne sp_fill
+:       rts
+sp_nmi:     .byte 1             ; 0: the polling way
+.endif
+
 ; sp_cmd: A = command nibble (keeps X, Y)
 sp_cmd:
         and #$0F
@@ -88,6 +154,9 @@ sp_cmd:
 ; sp_stop: silence now
 sp_stop:
         lda #0
+.ifdef SP_NMI
+        sta MV_MASK             ; no more NMIs
+.endif
         sta sp_busy
         lda sp_here
         beq :+
@@ -136,13 +205,28 @@ sp_start:
         bvs @go
         dex
         bne @w
+.ifdef SP_NMI
+        inc sp_age              ; a real chip may need longer: at most ~70 ms
+        lda sp_age              ; (the ROM waits for ever)
+        cmp #32
+        bcc @w
+.endif
 @go:    sty MV_DATA
+.ifdef SP_NMI
+        sty sp_age
+.endif
         ldx #0
 @c:     lda sp_cmds,x
         jsr sp_cmd
         inx
         cpx #9
         bne @c
+.ifdef SP_NMI
+        lda sp_nmi
+        beq :+
+        jmp sp_nmi_start
+:
+.endif
         jsr sp_nib              ; the first nibble without asking
         ldx #7                  ; VICE shows no room before START
         lda MV_DATA
@@ -177,6 +261,12 @@ sp_poll:
         lda sp_time+1
         sbc #>SP_LIMIT
         bcs @late
+.ifdef SP_NMI
+        lda sp_nmi
+        beq :+
+        rts                     ; (fed by the NMI)
+:
+.endif
         jmp sp_feed
 @late:  inc sp_errors           ; it never ended
 @end:   jmp sp_stop

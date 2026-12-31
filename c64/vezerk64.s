@@ -106,6 +106,9 @@ ptr2        = $04
 scr         = $06
 col         = $08
 SP_PTR      = $0A
+.ifdef REALMV
+SP_NMI      = 1                 ; speech64.s: fed by NMIs, as the module's ROM does it
+.endif
 tmp         = $0C               ; (4)
 cx          = $10
 cy          = $11
@@ -170,10 +173,17 @@ start:
         sta $FFFE
         lda #>irq
         sta $FFFF
+.ifdef REALMV
+        lda #<sp_nmi_irq        ; feeds a real speech chip
+        sta $FFFA
+        lda #>sp_nmi_irq
+        sta $FFFB
+.else
         lda #<nmi
         sta $FFFA
         lda #>nmi
         sta $FFFB
+.endif
         lda $DD00               ; VIC bank 1: $4000-$7FFF
         and #$FC
         ora #2
@@ -632,4 +642,8 @@ au_room:   .res 1
 
 .segment "DATA"
         .include "game_data.inc"
+.ifdef REALMV                   ; -D REALMV: for a real Magic Voice
+w_vice:     .incbin "words/real_clean.prg", 2
+.else
 w_vice:     .incbin "words/vice_slow.prg", 2
+.endif

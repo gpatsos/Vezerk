@@ -67,7 +67,10 @@ class Sim:
         wr([0xDF82], lambda a, v: self.sp.__setitem__("eos", False))
         rd([0xDF83], lambda a: 0x1F if chip else 0xFF)
         rd([0xDF84], lambda a: 0x7F if chip else 0xFF)
-        rd([0xDF85], lambda a: 0 if chip else 0xFF)
+        rd([0xDF85], lambda a: self.mask if chip else 0xFF)
+        wr([0xDF85], self.w_mask)
+        rd([0xDF87], self.r_air)
+        self.mask, self.nmis, self.tick, self.owed, self.by_nmi = 0, 0, 0, 0, False
         d = open(prg, "rb").read()
         raw[0x0801:0x0801 + len(d) - 2] = list(d[2:])
         for i in range(0x0801 + len(d) - 2, 0xC000):    # free RAM: garbage
@@ -117,6 +120,41 @@ class Sim:
             if self.sp["end"] > voc + 0x4000:           # (the last word)
                 self.sp["end"] = p + 200
 
+    # the version for a real module (REALMV): each place in the FIFO makes an NMI
+    def w_mask(self, a, v):
+        self.mask = v & 0x1F
+        self.by_nmi |= bool(v)
+
+    def r_air(self, a):
+        if self.sp["eos"]:
+            self.sp["eos"] = False
+            return 4
+        return 8 if self.sp["busy"] and self.sp["room"] > 0 else 0
+
+    def nmi(self):
+        if not self.by_nmi:
+            return
+        self.tick += 1
+        if self.owed and self.tick % 40 == 0:       # (spread over the frame, anywhere in the program)
+            self.owed -= 1
+            self.sp["room"] += 1
+        if not (self.mask & 8 and self.sp["busy"] and self.sp["room"] > 0 or self.mask & 4 and self.sp["eos"]):
+            return
+        m, sp0 = self.m, self.m.sp
+        regs = m.a, m.x, m.y, m.p | 0x30, m.pc
+        for b in (m.pc >> 8, m.pc & 0xFF, m.p & ~0x10 | 0x20):
+            m.memory[0x100 + m.sp] = b
+            m.sp = (m.sp - 1) & 0xFF
+        m.pc = self.raw[0xFFFA] | self.raw[0xFFFB] << 8
+        self.nmis += 1
+        for _ in range(3000):
+            self.check()
+            m.step()
+            if m.sp == sp0:
+                assert regs == (m.a, m.x, m.y, m.p | 0x30, m.pc), "the NMI changed a register"
+                return
+        raise SystemExit("HANG in the NMI at $%04X" % m.pc)
+
     def word_ptr(self):
         return self.raw[0x0A] | self.raw[0x0B] << 8
 
@@ -131,6 +169,7 @@ class Sim:
         sp0 = (m.sp + 3) & 0xFF
         self.in_irq = True
         for _ in range(20000):
+            self.nmi()
             self.check()
             m.step()
             if m.sp == sp0:
@@ -147,7 +186,10 @@ class Sim:
         """the interrupts of one TV frame: at the bottom, then each sprite used again"""
         self.raster, self.d019, self.timer = self.line, 1, 1
         sp = self.sp
-        sp["room"] = 24
+        if self.by_nmi:
+            self.owed = 24
+        else:
+            sp["room"] = 24
         if sp["busy"] and self.word_ptr() >= sp["end"]:
             sp["busy"], sp["eos"] = False, True
         self.irq()
@@ -171,6 +213,7 @@ class Sim:
                     self.frame()
                     continue
                 self.waited = False
+            self.nmi()
             self.check()
             m.step()
             steps += 1
