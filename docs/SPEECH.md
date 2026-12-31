@@ -210,6 +210,11 @@ The disk **Commodore 364 Voice Demos** uses the same frames for music:
 **[download 364voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/364voicedemos.d64)**. Attach
 it in YAPE 1.4.1 or newer in V364 mode, or type `LOAD"VOICE DEMOS",8` and `RUN`.
 
+There is also a version for the **C64 with a real Magic Voice**:
+**[download 64voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/64voicedemos.d64)**, type
+`LOAD"*",8,1` and `RUN`. The speech chip gets the same data, the band is the
+SID. In VICE the singing sounds wrong.
+
 | Key | What you hear | How it is made |
 | :---: | :--- | :--- |
 | 1, 2 | "Kalin Esperan" (Christmas) and "Archiminia" (New Year), two Greek carols, in a child's voice | artificial vowels and consonants |
@@ -228,12 +233,13 @@ it in YAPE 1.4.1 or newer in V364 mode, or type `LOAD"VOICE DEMOS",8` and `RUN`.
   the vowels were held for the length of the notes, and the pitch was
   replaced by the melody, with slides and vibrato.
 - **Band:** the TED or a SID card (at `$FD40`) plays along. `T` switches
-  between off, TED and SID, `+` and `-` change the volume.
+  between off, TED and SID (on the C64: off and SID), `+` and `-` change the volume.
 - **PAL and NTSC:** the disk finds out which one it runs on, shows it in the
   title and tunes the band to it. The speech chip sets the tempo.
 
-This disk, too, was only tested in YAPE and a simulator, not on a real
-speech chip.
+The 364 disk was only tested in YAPE and a simulator, the C64 disk in a
+simulator and, for picture and start, in VICE. **Neither has been played on
+a real speech chip yet.**
 
 ## How the 364 sends a word to the chip
 

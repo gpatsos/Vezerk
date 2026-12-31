@@ -238,21 +238,30 @@ were made and how the 364 sends them to the speech chip.
 - Developed with the help of [Claude Code](https://claude.com/claude-code)
   (Claude Opus 5.5).
 
-## Download: Commodore 364 Voice Demos
+## Download: Voice Demos for the 364 and the C64
 
-The same speech chip can also **sing and play music**. This demo disk
-shows it: the Greek carols "Kalin Esperan" (Christmas) and "Archiminia"
+The same speech chip can also **sing and play music**. This demo disk, one
+for each machine, shows it: the Greek carols "Kalin Esperan" (Christmas) and "Archiminia"
 (New Year) in a child's voice, "Daisy Bell" as a robot and with a human
 voice, a set of instruments, and a keyboard to play them yourself.
 
-New on this disk (December 31, 2026): the New Year carol, sounds made for
+New on the 364 disk (December 31, 2026): the New Year carol, sounds made for
 the real speech chip, a band on the TED or on a SID card (key T), and it
-runs right on PAL and NTSC machines. Not tested on a real 364 yet.
+runs right on PAL and NTSC machines.
 
-**[Download 364voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/364voicedemos.d64)**
+The C64 disk is for a **real Magic Voice module**. It has the same songs and
+sounds, with the SID as the band (key T turns it on and off), for PAL and NTSC.
+In VICE the singing sounds wrong. Without the module only the band plays.
 
-Attach it in YAPE 1.4.1 or newer (V364 machine), or type `LOAD"VOICE DEMOS",8`
-and `RUN`. How the sounds are made is explained in
+| Machine | Disk | Start |
+| :--- | :--- | :--- |
+| Commodore 364 | **[364voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/364voicedemos.d64)** | `LOAD"VOICE DEMOS",8` and `RUN`, or attach it in YAPE 1.4.1 or newer (V364 machine) |
+| Commodore 64 + Magic Voice | **[64voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/64voicedemos.d64)** | `LOAD"*",8,1` and `RUN` |
+
+**Neither disk has been tested on real hardware yet.** If you try one, please
+tell us how it sounds!
+
+How the sounds are made is explained in
 [New words for the T6721A](docs/SPEECH.md#demo-disk-the-chip-sings).
 
 ## License
