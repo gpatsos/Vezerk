@@ -86,7 +86,10 @@ The fields are packed without gaps, lowest bit first.
 | Silence | as voiced, with energy 1 and pitch `$7E` | 96 bits |
 | End of speech | energy 0, then a 1 bit | 8 bits |
 
-- **Energy**: linear, 0 to 127.
+- **Energy**: linear, 0 to 127. **Use 126 at most:** in our tests a real chip
+  (Magic Voice on a C64C) stopped in the middle of words that contained 127.
+  The emulators do not show this. The original words use 126 often and 127
+  almost never.
 - **Pitch**: the length of one period in samples at 8 kHz. 40 is 200 Hz;
   the robots speak with a constant 90, about 89 Hz.
 - **k1-k10**: signed fractions, two's complement divided by 2^(bits - 1).
@@ -312,6 +315,7 @@ described in the [technical notes](TECHNICAL.md#speech-driver-speechs).
 | :--- | :--- |
 | Nonsense | raw frames behind a `$4A` header; use `$0A` |
 | A short hiss, then nothing | the zero byte behind the header is missing |
+| A word breaks off on a real chip | a frame with energy 127; use 126 at most |
 | Garbage after the word | the end code is not on a byte boundary |
 | Nothing | the driver waits before the first byte, or the speech chip is switched off in YAPE |
 
@@ -322,7 +326,7 @@ described in the [technical notes](TECHNICAL.md#speech-driver-speechs).
   their end code.
 - The new words were tested in [YAPE](http://yape.plus4.net/) 1.2.1 in
   V364 mode. A speech recognizer understood 18 of the 30 robot words.
-- The new words have **not been played on a real T6721A yet**. What this
+- The words in `vocab.prg` have **not been played on a real T6721A yet**. What this
   page says about the behaviour of the chip was seen in YAPE, and the
   sound is tuned to YAPE. If you have a real V364 or a Magic Voice, we
   would love to hear how they sound there.

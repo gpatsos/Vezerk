@@ -45,10 +45,9 @@ New in this version:
 3. Attach the disk, type `LOAD"*",8,1` and then `RUN`. Please type it by
    hand: VICE's autostart does not work with the module.
 
-> **Tested only in VICE 3.11** (PAL and NTSC) and in a 6502 simulator, **not
-> yet on a real C64 or a real Magic Voice.** The words are tuned to VICE's
-> speech chip. A real module may sound different or not speak properly. If you
-> have one, please try it and tell us!
+> **This disk is for VICE 3.11** (PAL and NTSC). The words are tuned to VICE's
+> speech chip: **on a real C64 with a real Magic Voice the speech is garbled.**
+> A version for the real module is being tested.
 
 ## Controls
 
