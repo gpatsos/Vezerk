@@ -208,11 +208,11 @@ Two details that cost us time:
 
 The disk **Commodore 364 Voice Demos** uses the same frames for music:
 **[download 364voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/364voicedemos.d64)**. Attach
-it in YAPE 1.2.1 in V364 mode, or type `LOAD"VOICE DEMOS",8` and `RUN`.
+it in YAPE 1.4.1 or newer in V364 mode, or type `LOAD"VOICE DEMOS",8` and `RUN`.
 
 | Key | What you hear | How it is made |
 | :---: | :--- | :--- |
-| 1, 2 | "Kalin Esperan", a Greek carol, as a child and as a robot | artificial vowels and consonants |
+| 1, 2 | "Kalin Esperan" (Christmas) and "Archiminia" (New Year), two Greek carols, in a child's voice | artificial vowels and consonants |
 | 3 | "Daisy Bell" as a robot, in memory of the computer that sang it at Bell Labs in 1961 | artificial vowels and consonants |
 | 4 | "Daisy Bell" with a human voice | Piper speech, fitted to the melody |
 | 5, 6 | a scale, instruments and drums | artificial sounds |
@@ -227,8 +227,10 @@ it in YAPE 1.2.1 in V364 mode, or type `LOAD"VOICE DEMOS",8` and `RUN`.
 - **Human voice:** the spoken lines were analysed as described above. Then
   the vowels were held for the length of the notes, and the pitch was
   replaced by the melody, with slides and vibrato.
-- **Band:** the TED plays along. `T` switches it off, `+` and `-` change
-  its volume.
+- **Band:** the TED or a SID card (at `$FD40`) plays along. `T` switches
+  between off, TED and SID, `+` and `-` change the volume.
+- **PAL and NTSC:** the disk finds out which one it runs on, shows it in the
+  title and tunes the band to it. The speech chip sets the tempo.
 
 This disk, too, was only tested in YAPE and a simulator, not on a real
 speech chip.

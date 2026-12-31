@@ -241,13 +241,17 @@ were made and how the 364 sends them to the speech chip.
 ## Download: Commodore 364 Voice Demos
 
 The same speech chip can also **sing and play music**. This demo disk
-shows it: the Greek carol "Kalin Esperan" in a child's and a robot's
-voice, "Daisy Bell" as a robot and with a human voice, a set of
-instruments, and a keyboard to play them yourself.
+shows it: the Greek carols "Kalin Esperan" (Christmas) and "Archiminia"
+(New Year) in a child's voice, "Daisy Bell" as a robot and with a human
+voice, a set of instruments, and a keyboard to play them yourself.
+
+New on this disk (December 31, 2026): the New Year carol, sounds made for
+the real speech chip, a band on the TED or on a SID card (key T), and it
+runs right on PAL and NTSC machines. Not tested on a real 364 yet.
 
 **[Download 364voicedemos.d64](https://github.com/gpatsos/Vezerk/raw/main/demo/364voicedemos.d64)**
 
-Attach it in YAPE 1.2.1 (V364 machine), or type `LOAD"VOICE DEMOS",8`
+Attach it in YAPE 1.4.1 or newer (V364 machine), or type `LOAD"VOICE DEMOS",8`
 and `RUN`. How the sounds are made is explained in
 [New words for the T6721A](docs/SPEECH.md#demo-disk-the-chip-sings).
 
